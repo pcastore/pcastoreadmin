@@ -1020,12 +1020,12 @@ i.src = u;
             </div>
 
             <div class="order-stat-grid">
-                <div class="order-stat-card" style="background:linear-gradient(135deg,var(--accent-1),var(--accent-3));">
+                <div class="order-stat-card" style="background:linear-gradient(135deg,#FBBF24,#D97706);">
                     <h5>Pending orders</h5>
                     <div class="val js-stat-pending">...</div>
                     <div class="sub"><span class="sub-label">Awaiting acceptance</span></div>
                 </div>
-                <div class="order-stat-card" style="background:linear-gradient(135deg,#38BDF8,#0284C7);">
+                <div class="order-stat-card" style="background:linear-gradient(135deg,#4C8DFF,#1445D6);">
                     <h5>In-progress orders</h5>
                     <div class="val js-stat-processing">...</div>
                     <div class="sub"><span class="sub-label">Being fulfilled</span></div>
@@ -1406,9 +1406,7 @@ i.src = u;
                 <input type="text" id="edit-game-server-name">
                 <div id="server-variant-thumbs" style="display:none;"></div>
 
-                <label>Game Category</label>
-                <input type="hidden" id="edit-game-category" value="">
-                <div class="category-chip-select" id="game-category-select"></div>
+<input type="hidden" id="edit-game-category" value="">
 
                 <label>Description <span style="font-weight:400;color:var(--text-muted);">(optional — shown to customers under the game banner)</span></label>
                 <textarea id="edit-game-description" rows="4" style="width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--border-glass);background:var(--fill-soft);color:var(--text);font-size:13px;font-family:inherit;resize:vertical;box-sizing:border-box;"></textarea>
@@ -1969,9 +1967,9 @@ const now = new Date();
 const hhEl = document.getElementById('header-clock-hh');
 const mmEl = document.getElementById('header-clock-mm');
 const dateEl = document.getElementById('header-clock-date');
-if (hhEl) hhEl.textContent = String(now.getHours()).padStart(2, '0');
-if (mmEl) mmEl.textContent = String(now.getMinutes()).padStart(2, '0');
-if (dateEl) dateEl.textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' });
+const hh = String(now.getHours()).padStart(2, '0'); if (hhEl && hhEl.textContent !== hh) hhEl.textContent = hh;
+const mm = String(now.getMinutes()).padStart(2, '0'); if (mmEl && mmEl.textContent !== mm) mmEl.textContent = mm;
+const dd = now.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' }); if (dateEl && dateEl.textContent !== dd) dateEl.textContent = dd;
 }
 updateHeaderClock();
 setInterval(updateHeaderClock, 1000);
@@ -4588,19 +4586,19 @@ return `
                                         <div class="od-label">Customer</div>
                                         <div class="od-value">${escapeHtml(data.userName || 'Guest')}${data.userPhone ? ` &middot; <a href="tel:${escapeHtml(data.userPhone)}">${escapeHtml(data.userPhone)}</a>` : ''}</div>
                                     </div>
-                                    <div class="od-cell">
+                                    ${data.inGameName && !(data.g2bulkVoucherProductId || data.jcplaysProductId || data.fazercardGiftCardId || (data.deliveredCodes && data.deliveredCodes.length)) ? `<div class="od-cell">
                                         <div class="od-label">In-Game Name</div>
                                         <div class="od-value">${escapeHtml(data.inGameName || 'N/A')}</div>
-                                    </div>
-                                    <div class="od-cell">
+                                    </div>` : ''}
+                                    ${data.packageTab || Number(data.quantity) > 1 ? `<div class="od-cell">
                                         <div class="od-label">Package Type</div>
-                                        <div class="od-value">${escapeHtml(data.packageTab || 'N/A')}${Number(data.quantity) > 1 ? ` &middot; ×${Number(data.quantity)}` : ''}</div>
-                                    </div>
-                                    <div class="od-cell">
+                                        <div class="od-value">${escapeHtml(data.packageTab || '-')}${Number(data.quantity) > 1 ? ` &middot; ×${Number(data.quantity)}` : ''}</div>
+                                    </div>` : ''}
+                                    ${data.playerId && !(data.g2bulkVoucherProductId || data.jcplaysProductId || data.fazercardGiftCardId || (data.deliveredCodes && data.deliveredCodes.length)) ? `<div class="od-cell">
                                         <div class="od-label">ID</div>
                                         <div class="od-value mono">${escapeHtml(data.playerId || 'N/A')}</div>
-                                    </div>
-                                    ${data.serverId ? `<div class="od-cell">
+                                    </div>` : ''}
+                                    ${data.serverId && !(data.g2bulkVoucherProductId || data.jcplaysProductId || data.fazercardGiftCardId || (data.deliveredCodes && data.deliveredCodes.length)) ? `<div class="od-cell">
                                         <div class="od-label">Server ID</div>
                                         <div class="od-value mono">${esc(data.serverId)}</div>
                                     </div>` : ''}
@@ -4622,10 +4620,10 @@ return `
 ? data.g2bulkSubOrders.map(s => `#${s.index}: ${s.g2bulkOrderId ? escapeHtml(String(s.g2bulkOrderId)) : 'placing...'}${s.result ? ` (${s.result})` : ''}`).join('<br>')
 : escapeHtml(String(data.g2bulkOrderId))}</div>
                                     </div>` : ''}
-                                    <div class="od-cell">
+                                    ${(data.transactionId && !/wallet/i.test(data.paymentMethod || '')) ? `<div class="od-cell">
                                         <div class="od-label">Transaction ID</div>
                                         <div class="od-value mono">${escapeHtml(data.transactionId || 'N/A')}</div>
-                                    </div>
+                                    </div>` : ''}
                                     <div class="od-cell">
                                         <div class="od-label">Paid Via</div>
                                         <div class="od-value">${esc(data.paymentMethod || 'N/A')}</div>
@@ -4723,9 +4721,25 @@ subOrders.push(existing.find(s => s && s.index === i) || { index: i });
 const callbackUrl = G2BULK_SETTINGS.webhookUrl
 ? `${G2BULK_SETTINGS.webhookUrl}?secret=${encodeURIComponent(G2BULK_SETTINGS.webhookSecret)}`
 : undefined;
+const isUuid = k => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k || '');
+const resend = subOrders.filter(s => !s.g2bulkOrderId && isUuid(s.idempotencyKey));
+if (resend.length && !g2bulkKeyExpiredOk(Math.min(...resend.map(s => s.keyAt || 0)))) {
+if (btnElement) { btnElement.innerText = "Start Processing"; btnElement.disabled = false; }
+return 'error';
+}
+for (const s of subOrders) {
+if (!s.g2bulkOrderId && !isUuid(s.idempotencyKey)) { s.idempotencyKey = crypto.randomUUID(); s.keyAt = Date.now(); }
+}
+try {
+await updateDoc(doc(db, "orders", orderId), { quantity, g2bulkSubOrders: subOrders });
+} catch (error) {
+console.error("Save idempotency keys error:", error);
+window.showToast('Could not save the order. Nothing was sent to G2Bulk.', 'fail');
+if (btnElement) { btnElement.innerText = "Start Processing"; btnElement.disabled = false; }
+return 'error';
+}
 for (const sub of subOrders) {
 if (sub.g2bulkOrderId) continue;
-if (!sub.idempotencyKey) sub.idempotencyKey = `${orderId}-u${sub.index}-${crypto.randomUUID().slice(0, 8)}`;
 let data;
 try {
 const res = await fetch(`https://api.g2bulk.com/v1/games/${encodeURIComponent(order.g2bulkGameCode)}/order`, {
@@ -4820,7 +4834,21 @@ console.error("markOrderFailedWithRefund error:", error);
 }
 }
 window.markOrderFailedWithRefund = markOrderFailedWithRefund;
+let g2bulkPauseUntil = 0, g2bulkFailStreak = 0;
+function g2bulkShouldPause(status) {
+if (status !== 401 && status !== 403 && status !== 429 && status < 500) { g2bulkFailStreak = 0; return false; }
+g2bulkFailStreak++;
+const mins = (status === 401 || status === 403) ? 10 : Math.min(10, 2 ** (g2bulkFailStreak - 1));
+g2bulkPauseUntil = Date.now() + mins * 60 * 1000;
+window.showToast(`G2Bulk error ${status} — status checks paused for ${mins} min`, 'fail');
+return true;
+}
+function g2bulkKeyExpiredOk(keyAt) {
+if (keyAt && Date.now() - keyAt < 29 * 60 * 1000) return true;
+return window.confirm('ဒီ order ကို အရင်က G2Bulk ဆီ ပို့ထားဖူးပြီး 30 မိနစ်ကျော်သွားနိုင်ပါပြီ။ ထပ်ပို့ရင် နှစ်ခါဝယ်မိနိုင်ပါတယ်။ G2Bulk order history ကို စစ်ပြီးပြီလား? ဆက်ပို့မလား?');
+}
 async function checkG2BulkOrderStatus(orderId, silent = false) {
+if (silent && Date.now() < g2bulkPauseUntil) return 'PAUSED';
 if (!G2BULK_SETTINGS.apiKey) {
 if (!silent) window.showToast('Add your G2Bulk API key first.', 'fail');
 return;
@@ -4844,6 +4872,7 @@ method: 'POST',
 headers: { 'X-API-Key': G2BULK_SETTINGS.apiKey, 'Content-Type': 'application/json' },
 body: JSON.stringify({ order_id: sub.g2bulkOrderId })
 });
+if (g2bulkShouldPause(res.status)) return 'PAUSED';
 const data = await res.json();
 const unitStatus = (data.order?.status || data.status || '').toUpperCase();
 const unitRefunded = data.order?.is_refunded === true || data.is_refunded === true;
@@ -4914,13 +4943,13 @@ window.checkG2BulkOrderStatus = checkG2BulkOrderStatus;
 const AUTO_POLL_INTERVAL_MS = 60 * 1000;
 let g2bulkAutoPollRunning = false;
 async function autoPollG2BulkOrders() {
-if (document.hidden || g2bulkAutoPollRunning || !G2BULK_SETTINGS.apiKey) return;
+if (document.hidden || g2bulkAutoPollRunning || Date.now() < g2bulkPauseUntil || !G2BULK_SETTINGS.apiKey) return;
 const pending = Object.values(ORDERS).filter(o => o.status === 'Processing' && o.g2bulkOrderId);
 if (pending.length === 0) return;
 g2bulkAutoPollRunning = true;
 try {
 for (const o of pending) {
-await checkG2BulkOrderStatus(o.id, true);
+if (await checkG2BulkOrderStatus(o.id, true) === 'PAUSED') break;
 await new Promise(r => setTimeout(r, 600));
 }
 } finally {
@@ -4932,7 +4961,7 @@ async function pollG2BulkOrder(orderId, triesLeft) {
 if (triesLeft <= 0) return;
 await new Promise(r => setTimeout(r, 4000));
 const status = await checkG2BulkOrderStatus(orderId);
-if (status === 'COMPLETED' || status === 'FAILED' || status === 'PARTIAL' || status === 'REFUNDED') return;
+if (status === 'COMPLETED' || status === 'FAILED' || status === 'PARTIAL' || status === 'REFUNDED' || status === 'PAUSED') return;
 pollG2BulkOrder(orderId, triesLeft - 1);
 }
 async function placeG2BulkVoucherOrder(orderId, order, btnElement) {
@@ -4946,10 +4975,14 @@ window.showToast('Add your G2Bulk API key first (Dashboard → G2Bulk API Key).'
 return 'error';
 }
 if (btnElement) { btnElement.innerText = "Placing order..."; btnElement.disabled = true; }
+if (order.g2bulkVoucherIdempotencyKey && !g2bulkKeyExpiredOk(order.g2bulkVoucherKeyAt)) {
+if (btnElement) { btnElement.innerText = "Start Processing"; btnElement.disabled = false; }
+return 'error';
+}
 const idempotencyKey = order.g2bulkVoucherIdempotencyKey || crypto.randomUUID();
 if (!order.g2bulkVoucherIdempotencyKey) {
 try {
-await updateDoc(doc(db, "orders", orderId), { g2bulkVoucherIdempotencyKey: idempotencyKey });
+await updateDoc(doc(db, "orders", orderId), { g2bulkVoucherIdempotencyKey: idempotencyKey, g2bulkVoucherKeyAt: Date.now() });
 } catch (error) {
 console.error("Save idempotency key error:", error);
 }
@@ -5013,6 +5046,7 @@ return;
 try {
 const url = pollUrl.startsWith('http') ? pollUrl : `https://api.g2bulk.com${pollUrl}`;
 const res = await fetch(url, { headers: { 'X-API-Key': G2BULK_SETTINGS.apiKey } });
+if (g2bulkShouldPause(res.status)) return 'PAUSED';
 const data = await res.json().catch(() => ({}));
 if (res.status === 200) {
 await updateDoc(doc(db, "orders", orderId), { status: "Success", confirmedAt: serverTimestamp(), deliveredCodes: data.delivery_items || [] });
@@ -5041,7 +5075,7 @@ async function pollG2BulkVoucherDelivery(orderId, pollUrl, triesLeft) {
 if (triesLeft <= 0) return;
 await new Promise(r => setTimeout(r, 4000));
 const status = await checkG2BulkVoucherDeliveryStatus(orderId, pollUrl, true);
-if (status === 'COMPLETED' || status === 'REFUNDED' || status === 'NOT_FOUND') return;
+if (status === 'COMPLETED' || status === 'REFUNDED' || status === 'NOT_FOUND' || status === 'PAUSED') return;
 pollG2BulkVoucherDelivery(orderId, pollUrl, triesLeft - 1);
 }
 function markSuccess(orderId, btnElement) {
@@ -6116,10 +6150,7 @@ const isVoucher = g.fulfillProvider === 'g2bulk_voucher';
 if (gameListTab === 'voucher' ? !isVoucher : isVoucher) return false;
 if (!searchTerm) return true;
 return (g.name || '').toLowerCase().includes(searchTerm) || (g.serverName || '').toLowerCase().includes(searchTerm);
-}).sort((a, b) => {
-const ga = GAMES[a], gb = GAMES[b];
-return ga.name.localeCompare(gb.name) || (ga.serverName || '').localeCompare(gb.serverName || '');
-});
+}).sort(gameSortKey);
 if (ids.length === 0 && !gamesLoadedAt) { showGamesSkeleton(container); return; }
 if (ids.length === 0) {
 container.innerHTML = searchTerm
@@ -7320,7 +7351,6 @@ document.getElementById('game-editor-title').innerText = editorServerLabel ? `Ed
 document.getElementById('edit-game-name').value = g.name;
 document.getElementById('edit-game-server-name').value = g.serverName || '';
 document.getElementById('edit-game-category').value = g.category || '';
-renderGameCategorySelect();
 document.getElementById('edit-game-description').value = g.description || '';
 document.getElementById('edit-game-app-android-package').value = g.appAndroidPackage || '';
 document.getElementById('edit-game-app-android-scheme').value = g.appAndroidScheme || '';
@@ -7382,7 +7412,6 @@ document.getElementById('game-editor-title').innerText = 'Add New Game';
 document.getElementById('edit-game-name').value = '';
 document.getElementById('edit-game-server-name').value = '';
 document.getElementById('edit-game-category').value = '';
-renderGameCategorySelect();
 document.getElementById('edit-game-description').value = '';
 document.getElementById('edit-game-app-android-package').value = '';
 document.getElementById('edit-game-app-android-scheme').value = '';
@@ -7520,7 +7549,7 @@ const serverName = document.getElementById('edit-game-server-name').value.trim()
 const g2bulkCode = document.getElementById('edit-game-g2bulk-code').value;
 const jcplaysProduct = document.getElementById('edit-game-jcplays-code').value.trim();
 const g2bulkVoucherCategory = currentFulfillProvider === 'g2bulk_voucher' ? document.getElementById('edit-game-voucher-category').value : '';
-const category = document.getElementById('edit-game-category').value;
+const category = detectCategory({ name, category: document.getElementById('edit-game-category').value });
 const description = document.getElementById('edit-game-description').value.trim();
 const appAndroidPackage = document.getElementById('edit-game-app-android-package').value.trim();
 const appAndroidScheme = document.getElementById('edit-game-app-android-scheme').value.trim();
@@ -7747,6 +7776,8 @@ changed++;
 });
 if (changed > 0) {
 await batch.commit();
+reorderGameIds.forEach((id, i) => { if (GAMES[id]) GAMES[id].order = i; });
+renderAdminGamesList();
 }
 window.showToast('Game order saved ✓', 'success');
 closeGameReorder();
@@ -8614,19 +8645,19 @@ return `
                         <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">${dateStr}</p>
                         <div id="ud-oc-body-${orderId}" style="display:${isOpen ? 'block' : 'none'};padding-top:10px;margin-top:10px;border-top:1px solid var(--bg-subtle);">
                             <div class="od-grid">
-                                <div class="od-cell">
+                                ${o.inGameName && !(o.g2bulkVoucherProductId || o.jcplaysProductId || o.fazercardGiftCardId || (o.deliveredCodes && o.deliveredCodes.length)) ? `<div class="od-cell">
                                     <div class="od-label">In-Game Name</div>
                                     <div class="od-value">${escapeHtml(o.inGameName || 'N/A')}</div>
-                                </div>
-                                <div class="od-cell">
+                                </div>` : ''}
+                                ${o.packageTab || Number(o.quantity) > 1 ? `<div class="od-cell">
                                     <div class="od-label">Package Type</div>
-                                    <div class="od-value">${escapeHtml(o.packageTab || 'N/A')}${Number(o.quantity) > 1 ? ` &middot; ×${Number(o.quantity)}` : ''}</div>
-                                </div>
-                                <div class="od-cell">
+                                    <div class="od-value">${escapeHtml(o.packageTab || '-')}${Number(o.quantity) > 1 ? ` &middot; ×${Number(o.quantity)}` : ''}</div>
+                                </div>` : ''}
+                                ${o.playerId && !(o.g2bulkVoucherProductId || o.jcplaysProductId || o.fazercardGiftCardId || (o.deliveredCodes && o.deliveredCodes.length)) ? `<div class="od-cell">
                                     <div class="od-label">Player ID</div>
                                     <div class="od-value mono">${esc(o.playerId || 'N/A')}</div>
-                                </div>
-                                ${o.serverId ? `<div class="od-cell">
+                                </div>` : ''}
+                                ${o.serverId && !(o.g2bulkVoucherProductId || o.jcplaysProductId || o.fazercardGiftCardId || (o.deliveredCodes && o.deliveredCodes.length)) ? `<div class="od-cell">
                                     <div class="od-label">Server ID</div>
                                     <div class="od-value mono">${esc(o.serverId)}</div>
                                 </div>` : ''}
@@ -8640,10 +8671,10 @@ return `
 ? o.g2bulkSubOrders.map(s => `#${s.index}: ${s.g2bulkOrderId ? escapeHtml(String(s.g2bulkOrderId)) : 'placing...'}${s.result ? ` (${s.result})` : ''}`).join('<br>')
 : escapeHtml(String(o.g2bulkOrderId))}</div>
                                 </div>` : ''}
-                                <div class="od-cell">
+                                ${(o.transactionId && !/wallet/i.test(o.paymentMethod || '')) ? `<div class="od-cell">
                                     <div class="od-label">Transaction ID</div>
                                     <div class="od-value mono">${esc(o.transactionId || 'N/A')}</div>
-                                </div>
+                                </div>` : ''}
                                 <div class="od-cell">
                                     <div class="od-label">Paid Via</div>
                                     <div class="od-value">${esc(o.paymentMethod || 'N/A')}</div>
@@ -9869,29 +9900,22 @@ return items.map(item => item.image ? item : { ...item, image: imageForGameName(
 }
 let pendingG2BulkServerMode = null;
 let pendingG2BulkServerOptions = null;
-const GAME_CATEGORIES = [
-{ id: 'moba', label: 'MOBA', icon: 'icon-target', color: '#7C3AED' },
-{ id: 'battle_royale', label: 'Battle Royale', icon: 'icon-zap', color: '#E53935' },
-{ id: 'survival', label: 'Survival', icon: 'icon-compass', color: '#16A34A' },
-{ id: 'fun', label: 'Fun', icon: 'icon-smile', color: '#EC4899' },
-{ id: 'creative', label: 'Creative', icon: 'icon-feather', color: '#0891B2' }
+const CATEGORY_RULES = [
+['moba', /mobile ?legends|\bmlbb\b|magic ?chess(?!.*auto)|honou?r of kings|\bhok\b|wild ?rift|league of legends|arena of valor|\baov\b|pokemon unite|onmyoji arena/i],
+['battle_royale', /pubg|free ?fire|call of duty|\bcodm\b|farlight|blood ?strike|apex legends|fortnite|naraka|delta force/i],
+['shooter', /valorant|arena breakout|point blank|crossfire|counter.?strike|overwatch|standoff/i],
+['survival', /life ?after|undawn|last island|state of survival|whiteout|once human|identity ?v/i],
+['rpg', /genshin|honkai|star rail|zenless|wuthering|ragnarok|diablo|ni no kuni|love and deepspace|solo leveling|seven deadly|dragon nest|black desert|mu origin|punishing/i],
+['strategy', /clash of clans|clash royale|rise of kingdoms|age of empires|lords mobile|evony|teamfight|\btft\b|kingshot/i],
+['sports', /e?football|\bfifa\b|ea (sports )?fc|\bfc mobile|\bnba\b|8 ?ball|\bpes\b/i],
+['creative', /roblox|minecraft/i],
+['fun', /eggy|stumble|sausage man|among us|\bludo\b|hay ?day|brawl stars/i]
 ];
-function renderGameCategorySelect() {
-const current = document.getElementById('edit-game-category').value;
-const noneChip = `<div class="cat-chip${current === '' ? ' active' : ''}" data-cat="" style="--cat-color:var(--text-secondary);">
-                <svg class="ui-icon"><use href="#icon-grid"></use></svg>None
-            </div>`;
-document.getElementById('game-category-select').innerHTML = noneChip + GAME_CATEGORIES.map(c => `
-                <div class="cat-chip${current === c.id ? ' active' : ''}" data-cat="${c.id}" style="--cat-color:${c.color};">
-                    <svg class="ui-icon"><use href="#${c.icon}"></use></svg>${c.label}
-                </div>`).join('');
+function detectCategory(g) {
+const name = (g && g.name) || '';
+const hit = CATEGORY_RULES.find(r => r[1].test(name));
+return hit ? hit[0] : ((g && g.category) || '');
 }
-document.getElementById('game-category-select').addEventListener('click', (e) => {
-const chip = e.target.closest('.cat-chip');
-if (!chip) return;
-document.getElementById('edit-game-category').value = chip.dataset.cat;
-renderGameCategorySelect();
-});
 function escapeHtml(str) {
 return String(str === null || str === undefined ? '' : str)
 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -9907,7 +9931,7 @@ return escapeHtml(String(v));
 }
 function googleVerifiedBadgeHTML(u) {
 if (!u || !u.googleEmail) return '';
-return '<svg class="ui-icon" style="width:14px;height:14px;vertical-align:-2px;color:#1d9bf0;" title="Google verified"><use href="#icon-verified-blue"></use></svg>';
+return '<svg viewBox="0 0 24 24" role="img" aria-label="Google verified" style="width:16px;height:16px;vertical-align:-3px;flex-shrink:0;"><title>Google verified</title><path fill="#1d8cf8" d="M12 2.4A3.4 3.4 0 0 1 17.64 4.23A3.4 3.4 0 0 1 21.13 9.03A3.4 3.4 0 0 1 21.13 14.97A3.4 3.4 0 0 1 17.64 19.77A3.4 3.4 0 0 1 12 21.6A3.4 3.4 0 0 1 6.36 19.77A3.4 3.4 0 0 1 2.87 14.97A3.4 3.4 0 0 1 2.87 9.03A3.4 3.4 0 0 1 6.36 4.23A3.4 3.4 0 0 1 12 2.4Z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M7.8 12.3l2.9 2.9 5.6-5.9"/></svg>';
 }
 function statusBadgeIcon(badgeClass) {
 switch (badgeClass) {
@@ -11486,7 +11510,6 @@ setFulfillProvider(wantVoucher ? 'g2bulk_voucher' : 'manual');
 document.getElementById('edit-game-name').value = base.name || '';
 lockGameNameField();
 document.getElementById('edit-game-category').value = base.category || '';
-renderGameCategorySelect();
 document.getElementById('edit-game-description').value = base.description || '';
 document.getElementById('edit-game-app-android-package').value = base.appAndroidPackage || '';
 document.getElementById('edit-game-app-android-scheme').value = base.appAndroidScheme || '';
@@ -12319,12 +12342,12 @@ return h;
 function renderHead() {
 if (!active) return;
 const p = presence[key(active)], on = isOnline(p), ty = isTyping(p, me);
-$('#ac-th-av').innerHTML = avatar(active);
-$('#ac-th-n').textContent = active;
+const avH = avatar(active), avE = $('#ac-th-av'); if (avE._h !== avH) { avE._h = avH; avE.innerHTML = avH; }
+if ($('#ac-th-n').textContent !== active) $('#ac-th-n').textContent = active;
 const s = $('#ac-th-s');
 s.className = 's' + (ty ? ' ty' : on ? ' on' : '');
-s.textContent = ty ? 'typing...' : on ? 'Online' : (p ? 'Last seen ' + ago(ms(p.lastSeen)) : 'Offline');
-$('#ac-th-chips').innerHTML = on ? chipHtml(p) : '';
+const st = ty ? 'typing...' : on ? 'Online' : (p ? 'Last seen ' + ago(ms(p.lastSeen)) : 'Offline'); if (s.textContent !== st) s.textContent = st;
+const chH = on ? chipHtml(p) : '', chE = $('#ac-th-chips'); if (chE._h !== chH) { chE._h = chH; chE.innerHTML = chH; }
 const box = $('#ac-msgs'); let t = $('#ac-typing');
 if (ty && !t) { t = document.createElement('div'); t.id = 'ac-typing'; t.className = 'ac-typing'; t.innerHTML = '<i></i><i></i><i></i>'; const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90; box.appendChild(t); if (atBottom) box.scrollTop = box.scrollHeight; }
 if (!ty && t) t.remove();
@@ -12581,5 +12604,84 @@ busy = false; inp.disabled = false; go.disabled = inp.value !== 'RESET';
 <style id="pca-nav-smooth">@media (prefers-reduced-motion: no-preference){html body .header{transition:transform .46s cubic-bezier(.32,.72,0,1) !important;will-change:transform}}</style>
 <style id="pca-compact-tabs">html body :is(.pkg-type-tabs,.game-list-tabs,.udp-tabs,.nt-tabs){padding:3px !important;gap:3px !important;border-radius:12px !important}html body :is(.pkg-type-tabs,.game-list-tabs,.udp-tabs,.nt-tabs) button:is(.pkg-type-tab,.game-list-tab-btn,.udp-tab,.nt-tab,.pkg-import-tab,.pkg-tab-btn):is(.pkg-type-tab,.game-list-tab-btn,.udp-tab,.nt-tab,.pkg-import-tab,.pkg-tab-btn){min-height:32px !important;height:auto !important;padding:5px 8px !important;border-radius:9px !important;font-size:11px !important;line-height:1.3 !important}html body :is(.pkg-type-tabs,.game-list-tabs,.udp-tabs,.nt-tabs) button .ui-icon{width:14px !important;height:14px !important}html body .pca-range-chips button{min-height:30px !important;height:auto !important;padding:4px 11px !important;font-size:11px !important}</style>
 <style id="pca-soft-calm">html body .header, html body .top-nav{background:linear-gradient(180deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,0) 42%),linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.08) 50%,rgba(255,255,255,.16)) !important;-webkit-backdrop-filter:blur(5px) saturate(180%) brightness(1.08) !important;backdrop-filter:blur(5px) saturate(180%) brightness(1.08) !important;border:1px solid rgba(255,255,255,.28) !important;box-shadow:0 8px 24px -10px rgba(10,25,70,.22),0 2px 6px rgba(10,25,70,.06),0 0 0 .5px rgba(10,25,70,.07),inset 2px 2px 1px -1.5px rgba(255,255,255,.95),inset -2px -2px 1px -1.5px rgba(255,255,255,.75),inset 0 0 0 1px rgba(255,255,255,.14),inset 0 0 20px rgba(255,255,255,.24) !important}html body .top-nav .nav-item:not(.active){text-shadow:none !important}@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html body .header, html body .top-nav{background:rgba(248,251,255,.95) !important}}html body .game-picker-grid, html body #edit-packages-list{scroll-snap-type:none !important;scroll-behavior:auto !important}html body .game-picker-card, html body #edit-packages-list > *{scroll-snap-align:none !important}html body .header{transition:transform .75s cubic-bezier(.4,0,.2,1),opacity .6s cubic-bezier(.4,0,.2,1) !important}@media (max-width:899.98px){html body .header, html body .top-nav{transition:transform .55s cubic-bezier(.35,0,.25,1) !important}html body.pca-hdr-hidden .header{transform:translate3d(0,calc(-100% - 36px - env(safe-area-inset-top,0px)),0) !important}html body.pca-hdr-hidden .top-nav{transform:translate3d(0,calc(100% + 44px + env(safe-area-inset-bottom,0px)),0) !important}html body.pca-kb-open .top-nav{transform:translate3d(0,180%,0) !important}}html body::after{filter:none !important}</style>
+<style id="pca-perf3">
+@media (max-width:899.98px){
+html body *, html body *::before, html body *::after{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html body::after{display:none !important}
+html body .header, html body .top-nav{background:rgba(248,251,255,.97) !important;box-shadow:0 2px 8px -4px rgba(10,25,70,.25) !important}
+html body .modal-box, html body .dialog-box, html body .cal-modal-box, html body .od-card{background:#f4f9ff !important}
+html body .modal-overlay, html body .dialog-overlay{background:rgba(15,35,80,.32) !important}
+}
+#orders-container > .admin-card:not(.oc-open), #topups-container > .admin-card:not(.oc-open){content-visibility:auto;contain-intrinsic-size:auto 58px}
+.user-grid-card{content-visibility:auto;contain-intrinsic-size:auto 84px}
+.game-row{content-visibility:auto;contain-intrinsic-size:auto 64px}
+#achat{inset:auto !important;left:12px;top:60px;width:min(380px,calc(100vw - 24px));height:min(580px,72vh);border-radius:20px;overflow:hidden;border:1px solid #A9C6F3;box-shadow:0 18px 44px -12px rgba(10,25,70,.45)}
+#achat .ac-top{padding:10px 12px !important;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#achat .ac-comp{padding-bottom:10px !important}
+#achat-fab{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+</style>
+<script id="achat-drag">
+(function(){
+var drag=null, moved=0;
+function get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function view(){var v=window.visualViewport;return v?{x:v.offsetLeft,y:v.offsetTop,w:v.width,h:v.height}:{x:0,y:0,w:innerWidth,h:innerHeight}}
+function place(el,x,y){
+var v=view(),m=6;
+x=Math.max(v.x+m,Math.min(x,v.x+v.w-el.offsetWidth-m));
+y=Math.max(v.y+m,Math.min(y,v.y+v.h-el.offsetHeight-m));
+[['left',x+'px'],['top',y+'px'],['right','auto'],['bottom','auto']].forEach(function(p){el.style.setProperty(p[0],p[1],'important')});
+}
+function restore(el){
+if(!el.offsetWidth)return;
+var p=get('pos-'+el.id), v=view();
+if(el.id==='achat'){
+el.style.height=Math.min(580,v.h*(v.h<500?0.96:0.72))+'px';
+p=p||{x:(v.w-el.offsetWidth)/2,y:60};
+}
+if(p)place(el,p.x,p.y);
+}
+document.addEventListener('pointerdown',function(e){
+var fab=e.target.closest('#achat-fab'), bar=e.target.closest('#achat .ac-top');
+if(!fab&&(!bar||e.target.closest('button')))return;
+var el=fab||document.getElementById('achat'), r=el.getBoundingClientRect();
+drag={el:el,id:e.pointerId,sx:e.clientX,sy:e.clientY,x:r.left,y:r.top,on:false};
+},true);
+document.addEventListener('pointermove',function(e){
+if(!drag||e.pointerId!==drag.id)return;
+var dx=e.clientX-drag.sx, dy=e.clientY-drag.sy;
+if(!drag.on&&Math.abs(dx)+Math.abs(dy)<8)return;
+drag.on=true; place(drag.el,drag.x+dx,drag.y+dy);
+},true);
+function end(e){
+if(!drag||e.pointerId!==drag.id)return;
+if(drag.on){var r=drag.el.getBoundingClientRect();put('pos-'+drag.el.id,{x:r.left,y:r.top});if(drag.el.id==='achat-fab')moved=Date.now();}
+drag=null;
+}
+document.addEventListener('pointerup',end,true);
+document.addEventListener('pointercancel',end,true);
+document.addEventListener('click',function(e){
+if(e.target.closest('#achat-fab')&&Date.now()-moved<400){e.stopPropagation();e.preventDefault();}
+},true);
+function all(){['achat','achat-fab'].forEach(function(id){var el=document.getElementById(id);if(el)restore(el)})}
+window.addEventListener('resize',all);
+if(window.visualViewport)window.visualViewport.addEventListener('resize',all);
+window.addEventListener('load',function(){
+['achat','achat-fab'].forEach(function(id){var el=document.getElementById(id);if(!el)return;
+new MutationObserver(function(){var open=el.classList.contains('open')||el.classList.contains('show');if(open&&!el._shown)restore(el);el._shown=open;}).observe(el,{attributes:true,attributeFilter:['class']});
+restore(el);});
+});
+})();
+</script>
+<style id="pca-od-clean">
+html body .od-card{background:#fff !important;gap:10px !important}
+html body .od-card > *{flex-shrink:0 !important}
+html body .od-card .od-grid{background:#fff !important;border:1px solid #E3EAF5 !important;border-radius:14px !important}
+html body .od-card .od-grid > .od-cell{background:transparent !important;border:0 !important;border-top:1px solid #EEF2F8 !important;border-radius:0 !important;box-shadow:none !important;padding:10px 14px !important}
+html body .od-card .od-grid > .od-cell:first-child{border-top:0 !important}
+html body .od-card .od-grid > .od-cell > .od-label{background:transparent !important;border:0 !important;font-size:12px !important;color:#64748B !important}
+html body .od-card .od-extra, html body .od-card .od-receipt{background:#fff !important;border:1px solid #E3EAF5 !important;border-radius:14px !important}
+body:has(.admin-card.oc-open .od-card) #achat-fab{display:none !important}
+</style>
 </body>
 </html>
