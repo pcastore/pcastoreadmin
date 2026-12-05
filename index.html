@@ -4866,6 +4866,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                 return data;
             } catch (e) {
                 console.error('store catalogue sync failed:', e);
+                _gpSync.lastError = (e && e.message) ? String(e.message).slice(0, 80) : 'unknown';
                 if (!retry) {
                     if (all) _gpSync.all = true;
                     ids.forEach(i => _gpSync.ids.add(i));
@@ -4880,7 +4881,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         window.syncStoreCatalogue = async function () {
             clearTimeout(_gpSync.timer); _gpSync.all = true; _gpSync.ids.clear();
             const r = await flushGamesPublicSync(true);
-            if (window.showToast) window.showToast(r ? ('Store catalogue synced (' + r.written + ' games)') : 'Sync failed - try again', r ? 'success' : 'fail');
+            if (window.showToast) window.showToast(r ? ('Store catalogue synced (' + r.written + ' games)') : ('Sync failed: ' + (_gpSync.lastError || 'unknown') + ' - try again'), r ? 'success' : 'fail');
         };
         async function addDoc(colRef, data) {
             const res = await _fsAddDoc(colRef, data);
