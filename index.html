@@ -567,6 +567,14 @@
            anywhere else) keep their original, roomier size. */
         #orders-container .admin-card { padding: 8px 10px; border-radius: 12px; margin-bottom: 6px; }
         #orders-container .oc-top { gap: 8px; }
+        /* Swipe a card left-to-right to reveal a delete button */
+        #orders-container .admin-card { position: relative; }
+        #orders-container .oc-top { touch-action: pan-y; transition: transform .22s ease; }
+        #orders-container .oc-top.dragging { transition: none; }
+        #orders-container .admin-card.oc-swiping, #orders-container .admin-card.oc-swiped { overflow: hidden; }
+        #orders-container .admin-card.oc-swiped .oc-top { transform: translateX(72px); }
+        #orders-container .oc-swipe-del { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; border: 0; border-radius: 14px; background: var(--danger-strong, #e5484d); color: #fff; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; visibility: hidden; opacity: 0; transition: opacity .15s; }
+        #orders-container .admin-card.oc-swiping .oc-swipe-del, #orders-container .admin-card.oc-swiped .oc-swipe-del { visibility: visible; opacity: 1; }
         #orders-container .oc-thumb { width: 34px; height: 34px; border-radius: 7px; }
         #orders-container .oc-game-name { font-size: 12.5px; }
         #orders-container .oc-meta { font-size: 10.5px; margin-top: 1px; }
@@ -6411,6 +6419,91 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         }
         window.toggleOrderCard = toggleOrderCard;
 
+        // Permanent delete of one order (reached by swiping its card left-to-right, then tapping the red button).
+        function confirmDeleteOrder(orderId) {
+            const o = ORDERS[orderId] || {};
+            const unfinished = o.status === 'Pending' || o.status === 'Processing';
+            showActionDialog({
+                type: 'delete',
+                title: 'Order ကို ဖျက်မလား?',
+                message: 'Order ' + orderId + (o.game ? ' (' + o.game + (o.itemAmount ? ' · ' + o.itemAmount : '') + ')' : '') +
+                    ' ကို အပြီးတိုင် ဖျက်မှာပါ။ ပြန်ယူလို့ မရတော့ပါဘူး။' +
+                    (unfinished ? '\n\nဒီ order က မပြီးသေးပါဘူး (' + o.status + ')။ ဖျက်ရင် ငွေပြန်အမ်းမပေးပါဘူး၊ top-up လည်း မဆက်လုပ်တော့ပါဘူး။' : ''),
+                confirmText: 'ဖျက်မည်',
+                cancelText: 'မဖျက်ပါ',
+                onConfirm: () => deleteOrderForever(orderId)
+            });
+        }
+        async function deleteOrderForever(orderId) {
+            try {
+                await deleteDoc(doc(db, "orders", orderId));
+                delete ORDERS[orderId];
+                expandedOrders.delete(orderId);
+                if (typeof selectedOrderIds !== 'undefined') selectedOrderIds.delete(orderId);
+                if (ordersFromMs === 0) pcCachePut('orders', ordersLoadedAt, ORDERS);
+                renderOrdersDependents();
+                window.showToast('Order ဖျက်ပြီးပါပြီ');
+            } catch (e) {
+                console.error('Order delete failed:', e);
+                window.showToast('ဖျက်မရပါ: ' + ((e && (e.code || e.message)) || 'error'), 'fail');
+            }
+        }
+        window.confirmDeleteOrder = confirmDeleteOrder;
+
+        // Left-to-right swipe on an order row reveals the delete button (vertical scrolling is untouched).
+        (function initOrderSwipe() {
+            const box = document.getElementById('orders-container');
+            if (!box || box._swipeInit) return;
+            box._swipeInit = true;
+            const OPEN_PX = 72;
+            let st = null, lastDrag = 0;
+            const closeOthers = keep => box.querySelectorAll('.admin-card.oc-swiped').forEach(c => { if (c !== keep) c.classList.remove('oc-swiped'); });
+            box.addEventListener('pointerdown', e => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                const row = e.target.closest('.oc-top');
+                if (!row || e.target.closest('input, button, a')) return;
+                const card = row.closest('.admin-card');
+                if (!card || card.classList.contains('oc-open')) return;
+                st = { row, card, id: e.pointerId, x0: e.clientX, y0: e.clientY, base: card.classList.contains('oc-swiped') ? OPEN_PX : 0, mode: null, pos: 0 };
+            });
+            box.addEventListener('pointermove', e => {
+                if (!st || e.pointerId !== st.id) return;
+                const dx = e.clientX - st.x0, dy = e.clientY - st.y0;
+                if (st.mode === null) {
+                    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                    st.mode = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y';
+                    if (st.mode === 'x') {
+                        closeOthers(st.card);
+                        st.card.classList.add('oc-swiping');
+                        st.row.classList.add('dragging');
+                        try { st.row.setPointerCapture(e.pointerId); } catch (_) {}
+                    }
+                }
+                if (st.mode !== 'x') return;
+                st.pos = Math.max(0, Math.min(OPEN_PX + 14, st.base + dx));
+                st.row.style.transform = 'translateX(' + st.pos + 'px)';
+            });
+            const end = e => {
+                if (!st || (e && e.pointerId !== st.id)) return;
+                const s = st; st = null;
+                if (s.mode !== 'x') return;
+                lastDrag = Date.now();
+                s.row.classList.remove('dragging');
+                s.row.style.transform = '';
+                s.card.classList.remove('oc-swiping');
+                s.card.classList.toggle('oc-swiped', s.pos > OPEN_PX / 2);
+            };
+            box.addEventListener('pointerup', end);
+            box.addEventListener('pointercancel', end);
+            // A drag must not count as a tap; a tap on a swiped row just closes it.
+            box.addEventListener('click', e => {
+                if (Date.now() - lastDrag < 400) { e.stopPropagation(); e.preventDefault(); return; }
+                const row = e.target.closest('.oc-top');
+                const card = row && row.closest('.admin-card');
+                if (card && card.classList.contains('oc-swiped')) { card.classList.remove('oc-swiped'); e.stopPropagation(); e.preventDefault(); }
+            }, true);
+        })();
+
         // Same expand/collapse behavior as toggleOrderCard, but scoped to the
         // order-history cards inside the User Details modal (distinct element
         // IDs so it doesn't clash with the main Orders page card for the same order).
@@ -6699,6 +6792,21 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         let ordersFromMs = null, ordersLoadFromMs = null;
         function todayStartMs() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
         function ordersCovers(fromMs) { return !!ordersLoadedAt && ordersFromMs !== null && ordersFromMs <= fromMs; }
+        // Real order IDs are plain tokens (the Worker issues 8-digit numbers). Anything else (quotes, <, >, spaces...)
+        // is a planted document: it is never rendered (its ID would break out of the HTML attributes and run script
+        // in this panel), and it is deleted from Firestore.
+        const SAFE_ORDER_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+        function dropUnsafeOrders(map) {
+            const bad = Object.keys(map).filter(id => !SAFE_ORDER_ID_RE.test(id));
+            if (!bad.length) return map;
+            bad.forEach(id => { delete map[id]; });
+            bad.forEach(id => {
+                deleteDoc(doc(db, "orders", id)).catch(e => console.error('unsafe order delete failed:', e));
+            });
+            console.warn('Removed ' + bad.length + ' order document(s) with an unsafe ID');
+            setTimeout(() => { try { window.showToast('Removed ' + bad.length + ' invalid order(s)'); } catch (_) {} }, 600);
+            return map;
+        }
         function fetchOrders(silent, forceFresh, fromMs) {
             if (fromMs === undefined) fromMs = (ordersFromMs !== null ? ordersFromMs : todayStartMs());
             if (ordersLoadPromise) {
@@ -6714,7 +6822,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     if (forceFresh !== true && !ordersLoadedAt && fromMs === 0) {
                         const cached = await pcCacheGet('orders');
                         if (cached && Object.keys(cached.data).length > 0) {
-                            ORDERS = pcaClean(cached.data, '');
+                            ORDERS = dropUnsafeOrders(pcaClean(cached.data, ''));
                             ordersFromMs = 0;
                             ordersLoadedAt = cached.ts;
                             renderOrdersDependents();
@@ -6730,7 +6838,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     const querySnapshot = await getDocs(ordersQuery);
                     const newOrders = {};
                     querySnapshot.forEach(docSnap => { newOrders[docSnap.id] = { id: docSnap.id, ...docSnap.data() }; });
-                    ORDERS = newOrders;
+                    ORDERS = dropUnsafeOrders(newOrders);
                     ordersFromMs = fromMs;
                     ordersLoadedAt = Date.now();
                     if (fromMs === 0) pcCachePut('orders', ordersLoadedAt, ORDERS);
@@ -7132,6 +7240,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     : '';
                 return `
                     <div class="admin-card ${isOpen ? 'oc-open' : ''}" id="card-${orderId}" style="border-left:3px solid ${statusColor};">
+                        <button type="button" class="oc-swipe-del" onclick="event.stopPropagation(); confirmDeleteOrder('${orderId}')" aria-label="Delete order"><svg class="ui-icon" style="width:22px;height:22px;"><use href="#icon-trash"></use></svg></button>
                         <div class="oc-top" onclick="toggleOrderCard('${orderId}')">
                             ${selectBox}
                             <div class="oc-thumb">${gameImg ? `<img src="${escapeHtml(safeUrl(gameImg))}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}</div>
