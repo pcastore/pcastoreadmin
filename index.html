@@ -1,6 +1,36 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+/* Every call to the providers goes through the Worker (/admin-proxy), never straight from this browser:
+   no VPN needed, and the provider only ever sees the Worker. Admin sign-in (+MFA) is checked by the Worker. */
+(function () {
+  var W = 'https://telegram-order.pca-game-store.workers.dev';
+  var HOSTS = { 'api.g2bulk.com': 1, 'api.telegram.org': 1, 'api.ipify.org': 1 };
+  var raw = window.fetch.bind(window);
+  window.__pcaRawFetch = raw;
+  window.fetch = function (input, init) {
+    try {
+      var s = (typeof input === 'string') ? input : (input instanceof URL ? input.href : '');
+      if (s) {
+        var u = new URL(s, location.href);
+        if (u.protocol === 'https:' && HOSTS[u.host]) {
+          var method = String((init && init.method) || 'GET').toUpperCase();
+          var tokenP = window.__pcaAdminToken ? window.__pcaAdminToken() : Promise.resolve('');
+          return tokenP.then(function (tok) {
+            var h = new Headers((init && init.headers) || {});
+            h.set('Authorization', 'Bearer ' + tok);
+            var n = {}; for (var k in (init || {})) n[k] = init[k];
+            n.method = 'POST'; n.headers = h;
+            return raw(W + '/admin-proxy?m=' + method + '&u=' + encodeURIComponent(u.href), n);
+          });
+        }
+      }
+    } catch (e) { /* fall through to a normal fetch */ }
+    return raw(input, init);
+  };
+})();
+</script>
     <meta charset="UTF-8">
     <!-- Mobile in-page console (Eruda). Kept permanently so future errors can
          be diagnosed straight from the phone (tap the floating button in the
@@ -4629,8 +4659,33 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
     <!-- FIREBASE CODE -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, Timestamp, collection, getDocs as _fsGetDocs, getDocsFromServer as _fsGetDocsFromServer, getDoc as _fsGetDoc, getDocFromServer as _fsGetDocFromServer, getCountFromServer as _fsGetCount, addDoc as _fsAddDoc, doc, setDoc as _fsSetDoc, updateDoc as _fsUpdateDoc, deleteDoc as _fsDeleteDoc, deleteField, query, where, orderBy, onSnapshot as _fsOnSnapshot, serverTimestamp, increment, arrayUnion, runTransaction as _fsRunTransaction, writeBatch as _fsWriteBatch } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { DocumentSnapshot, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, Timestamp, collection, getDocs as _fsGetDocs, getDocsFromServer as _fsGetDocsFromServer, getDoc as _fsGetDoc, getDocFromServer as _fsGetDocFromServer, getCountFromServer as _fsGetCount, addDoc as _fsAddDoc, doc, setDoc as _fsSetDoc, updateDoc as _fsUpdateDoc, deleteDoc as _fsDeleteDoc, deleteField, query, where, orderBy, onSnapshot as _fsOnSnapshot, serverTimestamp, increment, arrayUnion, runTransaction as _fsRunTransaction, writeBatch as _fsWriteBatch } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        // SECURITY: customer data is shown inside HTML all over this panel. Every document from the collections a
+        // customer can influence is cleaned as it is read, so a name like <img onerror=...> can never run here.
+        const PCA_UNTRUSTED = ['users', 'orders', 'ordersArchive', 'walletTopups', 'googleAccounts'];
+        const PCA_FREE_TEXT = /^(name|userName|userPhone|phone|inGameName|playerId|serverId|telegramName|telegramUsername|resolvedCustomerName)$/;
+        function pcaClean(v, key) {
+            if (typeof v === 'string') {
+                const s = v.replace(/</g, '\u2039').replace(/>/g, '\u203A');
+                return PCA_FREE_TEXT.test(key) ? s.replace(/["'`]/g, '\u2019') : s;
+            }
+            if (Array.isArray(v)) return v.map((x) => pcaClean(x, key));
+            if (v && Object.getPrototypeOf(v) === Object.prototype) { // plain maps only (Timestamps etc. stay as they are)
+                const o = {};
+                for (const k in v) o[k] = pcaClean(v[k], k);
+                return o;
+            }
+            return v;
+        }
+        window.pcaClean = pcaClean;
+        const pcaRawData = DocumentSnapshot.prototype.data;
+        DocumentSnapshot.prototype.data = function (...args) {
+            const d = pcaRawData.apply(this, args);
+            const parent = this.ref && this.ref.parent;
+            return d && parent && PCA_UNTRUSTED.includes(parent.id) ? pcaClean(d, '') : d;
+        };
 
         // ---------- Request usage meter: Firestore instrumentation ----------
         // The SDK functions above are imported under _fs* aliases; the wrappers
@@ -5224,6 +5279,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         window.onSnapshot = onSnapshot;
         window.setDoc = setDoc;
         const auth = getAuth(app);
+        window.__pcaAdminToken = async function () { const u = auth.currentUser; return u ? await u.getIdToken() : ''; };
         // Keep the admin signed in across app restarts / closed tabs. This is
         // stored in the browser's IndexedDB, so it only clears if the admin
         // explicitly signs out or clears site data — never just from closing the app.
@@ -5325,7 +5381,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                 const lastLogin = a.lastLoginAt?.toDate ? a.lastLoginAt.toDate().toLocaleString() : 'Never';
                 const isYou = a.username === currentAdminUsername;
                 const initial = escapeHtml((a.username || '?').trim().charAt(0).toUpperCase() || '?');
-                const avatarInner = a.avatarUrl ? `<img src="${a.avatarUrl}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">` : initial;
+                const avatarInner = a.avatarUrl ? `<img src="${escapeHtml(safeUrl(a.avatarUrl))}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">` : initial;
                 const roleSafe = a.username.replace(/'/g, "\\'");
                 // Revoking your own login is never allowed (avoids locking the store out).
                 const canRevoke = !isYou;
@@ -5560,7 +5616,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             const initial = escapeHtml((currentAdminUsername || '?').trim().charAt(0).toUpperCase() || '?');
             if (avatarEl) {
                 avatarEl.innerHTML = me.avatarUrl
-                    ? `<img src="${me.avatarUrl}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">`
+                    ? `<img src="${escapeHtml(safeUrl(me.avatarUrl))}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;">`
                     : initial;
             }
             document.getElementById('my-account-username').innerText = currentAdminUsername || '—';
@@ -6657,7 +6713,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     if (forceFresh !== true && !ordersLoadedAt && fromMs === 0) {
                         const cached = await pcCacheGet('orders');
                         if (cached && Object.keys(cached.data).length > 0) {
-                            ORDERS = cached.data;
+                            ORDERS = pcaClean(cached.data, '');
                             ordersFromMs = 0;
                             ordersLoadedAt = cached.ts;
                             renderOrdersDependents();
@@ -7025,7 +7081,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                                       <button class="btn btn-primary" onclick="markSuccess('${orderId}', this)" title="Use this if you've already confirmed delivery yourself (e.g. via the G2Bulk Telegram bot) and don't want to wait on the API check">Mark Success</button>
                                       <button class="btn btn-danger" onclick="markFail('${orderId}', this)">Mark Fail</button>`;
                 } else if (data.status === 'Processing' && data.g2bulkVoucherPollUrl) {
-                    actionButtons = `<button class="btn btn-outline" onclick="checkG2BulkVoucherDeliveryStatus('${orderId}', '${data.g2bulkVoucherPollUrl}')">Check G2Bulk Status (Voucher)</button>
+                    actionButtons = `<button class="btn btn-outline" onclick="checkG2BulkVoucherDeliveryStatus('${orderId}', '${escapeHtml(String(data.g2bulkVoucherPollUrl||'').replace(/[^A-Za-z0-9:/._?=&%-]/g,''))}')">Check G2Bulk Status (Voucher)</button>
                                       <button class="btn btn-primary" onclick="markSuccess('${orderId}', this)" title="Use this if you've already confirmed delivery yourself and don't want to wait on the API check">Mark Success</button>
                                       <button class="btn btn-danger" onclick="markFail('${orderId}', this)">Mark Fail</button>`;
                 } else if (data.status === 'Processing') {
@@ -7077,7 +7133,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     <div class="admin-card ${isOpen ? 'oc-open' : ''}" id="card-${orderId}" style="border-left:3px solid ${statusColor};">
                         <div class="oc-top" onclick="toggleOrderCard('${orderId}')">
                             ${selectBox}
-                            <div class="oc-thumb">${gameImg ? `<img src="${gameImg}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}</div>
+                            <div class="oc-thumb">${gameImg ? `<img src="${escapeHtml(safeUrl(gameImg))}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}</div>
                             <div class="oc-info">
                                 <span class="oc-game-name">${esc(data.game)}${data.serverRegion ? ` <span style="font-weight:400;color:var(--accent);">(${esc(data.serverRegion)})</span>` : ''}</span>
                                 <p class="oc-meta">ID: ${orderId.substring(0, 8)} &middot; ${esc(data.itemAmount)}${data.packageTab ? ` <span style="color:var(--accent);">[${escapeHtml(data.packageTab)}]</span>` : ''}${Number(data.quantity) > 1 ? ` ×${Number(data.quantity)}` : ''} &middot; <b>${Number(data.price).toLocaleString()} MMK</b>${data.userName ? ` &middot; ${escapeHtml(data.userName)}` : ''}</p>
@@ -7091,7 +7147,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                             <div class="od-card" onclick="event.stopPropagation()">
                                 <div class="od-card-header">
                                     <div class="od-card-title">
-                                        <div class="oc-thumb">${gameImg ? `<img src="${gameImg}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}</div>
+                                        <div class="oc-thumb">${gameImg ? `<img src="${escapeHtml(safeUrl(gameImg))}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}</div>
                                         <div class="od-card-title-text">
                                             <span class="oc-game-name">${esc(data.game)}${data.serverRegion ? ` <span style="font-weight:400;color:var(--accent);">(${esc(data.serverRegion)})</span>` : ''}</span>
                                             <p class="oc-meta">${Number(data.price).toLocaleString()} MMK &middot; <span class="badge ${badgeClass}">${statusBadgeHtml(badgeClass, orderStatusLabel(data.status))}</span></p>
@@ -7155,7 +7211,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                                 </div>
                                 ${data.serverRegion ? `<div class="od-extra"><span class="od-extra-label">Server</span><span class="od-chip">${esc(data.serverRegion)}</span></div>` : ''}
                                 ${data.location ? `<div class="od-extra"><span class="od-extra-label">Order location</span><a class="od-link-btn" href="https://www.google.com/maps?q=${data.location.lat},${data.location.lng}" target="_blank" rel="noopener noreferrer">View on map</a></div>` : ''}
-                                ${data.receiptUrl ? `<div class="od-receipt"><div class="od-receipt-head"><span class="od-extra-label">Receipt</span><a class="od-link-btn" href="${esc(data.receiptUrl)}" target="_blank" rel="noopener noreferrer">Open full</a></div><a class="od-receipt-img" href="${esc(data.receiptUrl)}" target="_blank" rel="noopener noreferrer"><img src="${esc(data.receiptUrl)}" alt="Receipt" loading="lazy" decoding="async"></a></div>` : ''}
+                                ${data.receiptUrl ? `<div class="od-receipt"><div class="od-receipt-head"><span class="od-extra-label">Receipt</span><a class="od-link-btn" href="${escapeHtml(safeUrl(data.receiptUrl))}" target="_blank" rel="noopener noreferrer">Open full</a></div><a class="od-receipt-img" href="${escapeHtml(safeUrl(data.receiptUrl))}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(safeUrl(data.receiptUrl))}" alt="Receipt" loading="lazy" decoding="async"></a></div>` : ''}
                                 ${Array.isArray(data.deliveredCodes) && data.deliveredCodes.length ? `<div style="margin-top:8px;padding:10px;background:var(--fill-soft);border-radius:8px;">
                                     <div style="font-size:11px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.3px;margin-bottom:6px;">Delivered Voucher Code${data.deliveredCodes.length > 1 ? 's' : ''} — copy &amp; send to customer</div>
                                     ${data.deliveredCodes.map(c => `<div class="mono" style="font-size:13px;padding:4px 0;word-break:break-all;">${escapeHtml(String(c))}</div>`).join('')}
@@ -7381,6 +7437,11 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         // wallet, refunds it in the same Firestore transaction — so there's
         // never a moment where the order reads "Fail" with the money still
         // gone. Idempotent via the walletRefunded flag on the order doc.
+        // Never refund money that was not taken (wallet orders are charged only after the provider accepts them).
+        function walletWasCharged(o) {
+            return o.securityBlocked !== true && (o.walletFlow !== 2 || o.walletDebited === true);
+        }
+
         async function markOrderFailedWithRefund(orderId, extraFields = {}) {
             const orderRef = doc(db, "orders", orderId);
             let notifyInfo = null; // set inside the transaction only if this call actually changes something
@@ -7392,6 +7453,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     if (order.status === 'Fail' && order.walletRefunded) return; // already handled
 
                     const eligibleForRefund = order.paidFromWallet === true
+                        && walletWasCharged(order)
                         && !order.walletRefunded
                         && order.userId
                         && typeof order.price === 'number';
@@ -7508,7 +7570,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                         if (!freshSnap.exists()) return;
                         const fresh = freshSnap.data();
                         if (fresh.status === 'Success' || fresh.status === 'Fail') return; // resolved elsewhere already
-                        if (order.paidFromWallet === true && refundTotal > 0 && order.userId) {
+                        if (fresh.paidFromWallet === true && walletWasCharged(fresh) && refundTotal > 0 && order.userId) {
                             tx.set(doc(db, "users", order.userId), { walletBalance: increment(refundTotal) }, { merge: true });
                         }
                         tx.update(orderRef, {
@@ -8114,7 +8176,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                                         <div class="od-cell"><div class="od-label">Payment</div><div class="od-value">${esc(t.paymentMethod || 'N/A')}</div></div>
                                         <div class="od-cell"><div class="od-label">Requested</div><div class="od-value">${dateStr}</div></div>
                                     </div>
-                                    ${t.receiptUrl ? `<div class="od-receipt"><div class="od-receipt-head"><span class="od-extra-label">Receipt</span><a class="od-link-btn" href="${esc(t.receiptUrl)}" target="_blank" rel="noopener noreferrer">Open full</a></div><a class="od-receipt-img" href="${esc(t.receiptUrl)}" target="_blank" rel="noopener noreferrer"><img src="${esc(t.receiptUrl)}" alt="Receipt" loading="lazy" decoding="async"></a></div>` : ''}
+                                    ${t.receiptUrl ? `<div class="od-receipt"><div class="od-receipt-head"><span class="od-extra-label">Receipt</span><a class="od-link-btn" href="${escapeHtml(safeUrl(t.receiptUrl))}" target="_blank" rel="noopener noreferrer">Open full</a></div><a class="od-receipt-img" href="${escapeHtml(safeUrl(t.receiptUrl))}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(safeUrl(t.receiptUrl))}" alt="Receipt" loading="lazy" decoding="async"></a></div>` : ''}
                                                                 ${t.statusNote ? `<div class="od-extra"><span class="od-extra-label">Note</span><span class="od-extra-val">${esc(t.statusNote)}</span></div>` : ''}
                                 <div class="od-card-footer" id="topup-footer-${t.id}">
                                     ${actionButtons}
@@ -8177,32 +8239,26 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         // a double-click (or a Telegram button press racing an in-panel click)
         // can never credit the same request twice. The transaction re-reads the
         // request's current status and bails out if it's already resolved.
-        async function creditWalletTopup(id, note) {
-            const topupRef = doc(db, "walletTopups", id);
-            let creditedAmount = 0;
-            let creditedUserId = null;
-            await runTransaction(db, async (tx) => {
-                const snap = await tx.get(topupRef);
-                if (!snap.exists()) throw new Error('Top up request not found.');
-                const data = snap.data();
-                if (data.status === 'Completed' || data.status === 'Rejected') {
-                    throw new Error(`Already ${data.status}.`);
-                }
-                const amount = Number(data.amount || 0);
-                const userId = data.userId;
-                if (!userId) throw new Error('Top up request has no UID.');
-                const userRef = doc(db, "users", userId);
-                tx.set(userRef, { walletBalance: increment(amount) }, { merge: true });
-                tx.set(doc(collection(db, "auditLog")), auditEntry('topup_credit', 'user', userId, { amount, topupId: id, detail: String(note || '').slice(0, 200) }));
-                tx.update(topupRef, {
-                    status: 'Completed',
-                    confirmedAt: serverTimestamp(),
-                    ...(note ? { statusNote: note } : {})
-                });
-                creditedAmount = amount;
-                creditedUserId = userId;
+        // FOUR EYES: top-ups of this size or more need a 2nd, DIFFERENT admin. Keep equal to firestore.rules + FOUR_EYES_MMK. 0 = off.
+        const PCA_FOUR_EYES_MMK = 1000000;
+        // Wallet changes are done by the Worker (/admin-wallet): it enforces four-eyes, audits the admin and
+        // announces credits in Telegram. This page no longer writes a customer's balance for top-ups.
+        async function pcaAdminWallet(body) {
+            const tok = await window.__pcaAdminToken();
+            const res = await window.__pcaRawFetch((typeof ADMIN_SYNC_WORKER_URL !== 'undefined' ? ADMIN_SYNC_WORKER_URL : 'https://telegram-order.pca-game-store.workers.dev') + '/admin-wallet', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+                body: JSON.stringify(body)
             });
-            return { creditedAmount, creditedUserId };
+            const d = await res.json().catch(() => ({}));
+            if (!res.ok || !d.ok) throw new Error(d.error || ('Request failed (' + res.status + ')'));
+            return d;
+        }
+        window.pcaAdminWallet = pcaAdminWallet;
+
+        async function creditWalletTopup(id, note) {
+            const d = await pcaAdminWallet({ op: 'topup_confirm', topupId: id, note: String(note || '') });
+            return { creditedAmount: d.credited ? d.amount : 0, creditedUserId: d.userId || null, waiting: !!d.waiting };
         }
 
         function confirmTopup(id, btnElement) {
@@ -8221,7 +8277,12 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         async function doConfirmTopup(id, btnElement, note) {
             if (btnElement) { btnElement.innerText = "Crediting..."; btnElement.disabled = true; }
             try {
-                const { creditedAmount } = await creditWalletTopup(id, note);
+                const { creditedAmount, waiting } = await creditWalletTopup(id, note);
+                if (waiting) {
+                    window.showToast('1st approval saved. A DIFFERENT admin must confirm to credit it.', 'success');
+                    if (btnElement) { btnElement.innerText = 'Confirm'; btnElement.disabled = false; }
+                    return;
+                }
                 adminPushCall({ kind: 'topup', topupId: id, status: 'Completed' });
                 window.showToast(`Wallet credited ${creditedAmount.toLocaleString()} MMK ✓`, 'success');
                 editTelegramWalletTopupMessage(id, 'Completed');
@@ -8433,25 +8494,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             btnElement.disabled = true;
             btnElement.innerText = 'Crediting...';
             try {
-                const userRef = doc(db, "users", uid);
-                let userName = uid;
-                await runTransaction(db, async (tx) => {
-                    const snap = await tx.get(userRef);
-                    if (!snap.exists()) throw new Error('NOT_REGISTERED');
-                    userName = snap.data().name || snap.data().googleEmail || uid;
-                    tx.set(userRef, { walletBalance: increment(amount) }, { merge: true });
-                    tx.set(doc(collection(db, "auditLog")), auditEntry('manual_credit', 'user', uid, { amount }));
-                    tx.set(doc(collection(db, "walletTopups")), {
-                        amount,
-                        paymentMethod: 'Admin Top Up',
-                        status: 'Completed',
-                        source: 'admin',
-                        userId: uid,
-                        userName,
-                        timestamp: serverTimestamp(),
-                        confirmedAt: serverTimestamp()
-                    });
-                });
+                await pcaAdminWallet({ op: 'manual_credit', userId: uid, amount });
                 adminPushCall({ kind: 'topup', userId: uid, amount });
                 window.showToast(`Credited ${amount.toLocaleString()} MMK to ${uid} ✓`, 'success');
                 document.getElementById('manual-topup-uid').value = '';
@@ -9089,7 +9132,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     : (g.serverName ? `🌐 ${escapeHtml(g.serverName)}` : `${(g.packages || []).length} packages`);
                 return `
                     <div class="game-row" id="game-card-${id}" role="button" onclick="openGameEditor('${id}')">
-                        <img class="game-row-img" src="${escapeHtml(g.image || '')}" loading="lazy" decoding="async" alt="">
+                        <img class="game-row-img" src="${escapeHtml(safeUrl(g.image))}" loading="lazy" decoding="async" alt="">
                         <div class="game-row-info">
                             <span class="game-row-name">${escapeHtml(g.name)}</span>
                             <span class="game-row-sub">${sub}</span>
@@ -9719,7 +9762,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                             <div class="pkg-summary-label">
                                 <span class="pkg-sel-box"></span>
                                 <div class="pkg-summary-thumb">
-                                    <img class="pkg-summary-thumb-img" src="${image || pkgFallbackImage()}" loading="lazy" decoding="async" style="${(image || pkgFallbackImage()) ? '' : 'display:none;'}">
+                                    <img class="pkg-summary-thumb-img" src="${escapeHtml(safeUrl(image) || pkgFallbackImage())}" loading="lazy" decoding="async" style="${(image || pkgFallbackImage()) ? '' : 'display:none;'}">
                                     <span class="pkg-summary-thumb-placeholder" style="${(image || pkgFallbackImage()) ? 'display:none;' : ''}">+</span>
                                 </div>
                                 <span class="pkg-summary-name">${amount || 'Unnamed package'}</span>
@@ -9764,7 +9807,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                             </div>
                             <div class="pkg-row-media">
                                 <div class="pkg-img-preview" data-url="${image}" onclick="this.nextElementSibling.click()">
-                                    <img class="pkg-img-tag" src="${image || pkgFallbackImage()}" loading="lazy" decoding="async" style="${(image || pkgFallbackImage()) ? '' : 'display:none;'}">
+                                    <img class="pkg-img-tag" src="${escapeHtml(safeUrl(image) || pkgFallbackImage())}" loading="lazy" decoding="async" style="${(image || pkgFallbackImage()) ? '' : 'display:none;'}">
                                     <span class="pkg-img-placeholder" style="${(image || pkgFallbackImage()) ? 'display:none;' : ''}">+ Image</span>
                                 </div>
                                 <input type="file" accept="image/*" class="pkg-img-file" style="display:none;" onchange="handlePackageImageSelect(this)">
@@ -10564,7 +10607,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     const label = og.serverName || 'Global';
                     const active = id === currentId;
                     return `<div class="server-variant-thumb${active ? ' active' : ''}" onclick="openGameEditor('${id}')" title="${escapeHtml(label)}">
-                        <img src="${og.image || ''}" loading="lazy">
+                        <img src="${escapeHtml(safeUrl(og.image))}" loading="lazy">
                         <span>${escapeHtml(label)}</span>
                     </div>`;
                 }).join('');
@@ -11042,7 +11085,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     <div class="game-reorder-card" data-id="${id}">
                         <span class="game-reorder-num">${i + 1}</span>
                         <div class="game-reorder-img-wrap">
-                            <img src="${g.image}" loading="lazy" decoding="async">
+                            <img src="${escapeHtml(safeUrl(g.image))}" loading="lazy" decoding="async">
                         </div>
                         <div class="game-reorder-name">${escapeHtml(label)}</div>
                     </div>
@@ -11655,7 +11698,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     <div class="admin-card">
                         <div class="ac-header"><span class="ac-id">${p.name}</span></div>
                         <div class="ac-body" style="display:flex;gap:10px;align-items:center;">
-                            ${p.image ? `<div style="width:56px;height:56px;flex-shrink:0;border-radius:8px;overflow:hidden;background:var(--bg-subtle);border:1px solid var(--fill-soft);"><img src="${p.image}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block;"></div>` : ''}
+                            ${p.image ? `<div style="width:56px;height:56px;flex-shrink:0;border-radius:8px;overflow:hidden;background:var(--bg-subtle);border:1px solid var(--fill-soft);"><img src="${escapeHtml(safeUrl(p.image))}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block;"></div>` : ''}
                             <div>
                                 <p><b>Number:</b> ${p.number}</p>
                                 <p><b>Account Name:</b> ${p.accountName}</p>
@@ -11950,10 +11993,10 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             return `
                 <div class="ugc-row">
                     <div class="user-avatar" style="width:38px;height:38px;flex-shrink:0;">
-                        ${u.photo ? `<img src="${u.photo}" loading="lazy" decoding="async">` : `<svg class="ui-icon" style="width:17px;height:17px;"><use href="#icon-users"></use></svg>`}
+                        ${u.photo ? `<img src="${escapeHtml(safeUrl(u.photo))}" loading="lazy" decoding="async">` : `<svg class="ui-icon" style="width:17px;height:17px;"><use href="#icon-users"></use></svg>`}
                     </div>
                     <div class="ugc-main">
-                        <h5>${displayName} ${googleVerifiedBadgeHTML(u)}</h5>
+                        <h5>${escapeHtml(displayName)} ${googleVerifiedBadgeHTML(u)}</h5>
                         <div class="ugc-id">ID: ${u.guestId || id} <svg class="ui-icon copy-id-btn" style="width:12px;height:12px;cursor:pointer;" onclick="copyUserId(event, '${u.guestId || id}')"><use href="#icon-copy"></use></svg></div>
                     </div>
                     <span class="badge ${u.banned ? 'badge-danger' : 'badge-success'}">${statusBadgeHtml(u.banned ? 'badge-danger' : 'badge-success', u.banned ? 'Banned' : 'Active')}</span>
@@ -12073,7 +12116,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     if (forceFresh !== true && !usersLoadedAt) {
                         const cached = await pcCacheGet('users');
                         if (cached && Object.keys(cached.data).length > 0) {
-                            USERS = cached.data;
+                            USERS = pcaClean(cached.data, '');
                             usersLoadedAt = cached.ts;
                             renderAdminUsersList();
                             const n = Object.keys(USERS).length.toLocaleString();
@@ -12209,7 +12252,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                                 </div>
                             </div>
                             ${o.serverRegion ? `<p><b>Server:</b> <span class="highlight-id">${esc(o.serverRegion)}</span></p>` : ''}
-                            ${o.receiptUrl ? `<p><b>Receipt:</b> <a href="${esc(o.receiptUrl)}" target="_blank" style="color:var(--accent);" rel="noopener noreferrer">View Screenshot</a></p><img src="${esc(o.receiptUrl)}" loading="lazy" decoding="async" style="width:100%;max-height:180px;object-fit:contain;border-radius:8px;background:var(--bg-subtle);margin-top:6px;">` : ''}
+                            ${o.receiptUrl ? `<p><b>Receipt:</b> <a href="${escapeHtml(safeUrl(o.receiptUrl))}" target="_blank" style="color:var(--accent);" rel="noopener noreferrer">View Screenshot</a></p><img src="${escapeHtml(safeUrl(o.receiptUrl))}" loading="lazy" decoding="async" style="width:100%;max-height:180px;object-fit:contain;border-radius:8px;background:var(--bg-subtle);margin-top:6px;">` : ''}
                         </div>
                     </div>
                 `;
@@ -12422,6 +12465,12 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                 onConfirm: async () => {
                     try {
                         await updateDoc(doc(db, "users", userId), { banned: willBan });
+                        if (!willBan) { // also lift the sign-in ban the Worker's guard may have set
+                            try {
+                                const bans = await getDocs(query(collection(db, "pcaBans"), where("userId", "==", userId)));
+                                for (const b of bans.docs) await deleteDoc(b.ref);
+                            } catch (e) { console.warn('pcaBans cleanup failed (check Firestore rules):', e); }
+                        }
                         window.showToast(willBan ? 'User banned' : 'User unbanned', willBan ? 'fail' : 'success');
                     } catch (error) {
                         console.error("Ban toggle error:", error);
@@ -12455,17 +12504,8 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                 showNote: true,
                 notePlaceholder: '',
                 onConfirm: async (note) => {
-                    const userRef = doc(db, "users", userId);
                     try {
-                        await runTransaction(db, async (tx) => {
-                            const snap = await tx.get(userRef);
-                            const balance = Number((snap.exists() && snap.data().walletBalance) || 0);
-                            if (balance < amount) {
-                                throw new Error('INSUFFICIENT_BALANCE');
-                            }
-                            tx.set(userRef, { walletBalance: increment(-amount) }, { merge: true });
-                            tx.set(doc(collection(db, "auditLog")), auditEntry('manual_deduct', 'user', userId, { amount, detail: String(note || '').slice(0, 200) }));
-                        });
+                        await pcaAdminWallet({ op: 'manual_deduct', userId, amount, note: String(note || '') });
                         input.value = '';
                         window.showToast(`Deducted ${fmtMoney(amount)} ✓`, 'success');
                     } catch (error) {
@@ -13787,9 +13827,14 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         // Escapes a string for safe insertion into HTML (used for provider game
         // names, which are outside our control and could contain quotes/HTML).
         function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
+            return String(str === null || str === undefined ? '' : str)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        // Only http(s) URLs may be used in href/src (blocks javascript:/data: payloads).
+        function safeUrl(u) {
+            const s = String(u === null || u === undefined ? '' : u).trim();
+            return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : '';
         }
 
         // Null-safe escape used by the order / user / top-up list renderers.
@@ -13959,7 +14004,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         }
         function pickerThumbHtml(item, sizeClass) {
             if (item.image) {
-                return `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" decoding="async" onerror="const p=this.parentElement;this.remove();p.style.background='${pickerColorFor(item.name)}';p.innerText='${escapeHtml(pickerInitials(item.name))}';">`;
+                return `<img src="${escapeHtml(safeUrl(item.image))}" alt="" loading="lazy" decoding="async" onerror="const p=this.parentElement;this.remove();p.style.background='${pickerColorFor(item.name)}';p.innerText='${String(pickerInitials(item.name)).replace(/[^A-Za-z0-9]/g,'')}';">`;
             }
             return '';
         }
