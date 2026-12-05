@@ -5240,7 +5240,10 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await res.json().catch(() => null);
-                if (!data || !data.ok) console.error('admin-sync-claims returned an error:', data);
+                if (!data || !data.ok) {
+                    console.error('admin-sync-claims returned an error:', data);
+                    try { window.showToast('Admin sync failed: ' + ((data && (data.error || data.message)) || ('HTTP ' + res.status)), 'fail'); } catch (e) {}
+                }
                 // Firestore Rules now check request.auth.token.admin / adminRole.
                 // Those only land in a NEW ID token, so force a refresh here -
                 // otherwise this same tab keeps using its old (claim-less) token
@@ -12623,7 +12626,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                         if (error.message === 'INSUFFICIENT_BALANCE') {
                             window.showToast("User doesn't have enough balance.", 'fail');
                         } else {
-                            window.showToast('Failed to deduct balance.', 'fail');
+                            window.showToast('Deduct failed: ' + (error.message || 'unknown error'), 'fail');
                         }
                     }
                 }
