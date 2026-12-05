@@ -362,6 +362,7 @@
         .logo { color: var(--text-primary); font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
         .logo-icon { background: var(--accent); color: white; padding: 4px; border-radius: 6px; display: flex; width: 26px; height: 26px; }
         .logo-icon.has-custom-logo { padding: 0; background: transparent; overflow: hidden; }
+        .header-icon.reloading .ui-icon { animation: pcaSpin .7s linear infinite; }
         .header-icon { background: var(--fill-soft); width: 36px; height: 36px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; }
 
         /* Blue flame indicator (next to logout) */
@@ -2631,6 +2632,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             </div>
             <div class="header-icon" id="achat-hdr-btn" title="Inbox" role="button" aria-label="Admin chat" style="display:none;position:relative;"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="ac-dot"></span></div>
             <div class="header-icon" id="my-account-btn" title="My Account" onclick="openMyAccountModal()"><svg class="ui-icon" style="width:20px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div>
+            <div class="header-icon" id="reload-btn" title="Reload" role="button" aria-label="Reload panel" onclick="reloadAdminPanel()"><svg class="ui-icon" style="width:20px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></div>
             <div class="header-icon" id="theme-toggle-btn" title="Theme" onclick="openThemeSheet()"><svg class="ui-icon" id="theme-toggle-icon" style="width:20px;"><use href="#icon-palette"></use></svg></div>
             <div class="header-flame-wrap" title="Live"><img class="header-flame" src="data:image/webp;base64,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" alt=""></div>
         </div>
@@ -3306,6 +3308,11 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                 </span>
             </h2>
 
+            <div class="pkg-type-tabs" id="order-view-tabs" style="margin-bottom:12px;">
+                <button type="button" class="pkg-type-tab active" data-v="store" onclick="setOrderView('store')">Store orders</button>
+                <button type="button" class="pkg-type-tab" data-v="external" onclick="setOrderView('external')">Provider orders</button>
+            </div>
+
             <div class="order-stat-grid">
                 <div class="order-stat-card" style="background:linear-gradient(135deg,var(--accent-1),var(--accent-3));">
                     <h5>Pending orders</h5>
@@ -3370,6 +3377,20 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             <!-- Firebase Container -->
             <div id="orders-container">
                 <div class="pca-skel-wrap"><div class="pca-skel-row"></div><div class="pca-skel-row"></div><div class="pca-skel-row"></div><div class="pca-skel-row"></div><div class="pca-skel-row"></div></div>
+            </div>
+
+            <!-- Provider (external) orders: purchases made in the provider's own app, read from the provider's transaction history -->
+            <div id="ext-orders-wrap" style="display:none;">
+                <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;">
+                    <div class="pkg-type-tabs" id="ext-filter-tabs" style="flex:1;min-width:220px;">
+                        <button type="button" class="pkg-type-tab active" data-f="external" onclick="setExtFilter('external')">External</button>
+                        <button type="button" class="pkg-type-tab" data-f="store" onclick="setExtFilter('store')">Store</button>
+                        <button type="button" class="pkg-type-tab" data-f="all" onclick="setExtFilter('all')">All</button>
+                    </div>
+                    <button class="btn btn-primary" id="ext-refresh-btn" style="flex:unset;padding:9px 16px;" onclick="loadExternalOrders(true)">Refresh</button>
+                </div>
+                <div id="ext-orders-summary" class="tx-row-sub" style="margin:0 2px 10px;"></div>
+                <div id="ext-orders-container"></div>
             </div>
         </div>
 
@@ -5965,8 +5986,47 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         // ---------- Secret field (API key/token) eye-toggle ----------
         // These fields are type="text" + CSS masking (not type="password"), so the browser never offers
         // to save them as a login password.
+        // Saved keys are NEVER written into the input. The field shows a masked hint (********last4) and the real
+        // value stays only in this JS memory. Saving without touching the field keeps the stored key; typing
+        // a new one replaces it; clearing the field removes it. Nothing readable is left on screen to leak in a screenshot.
+        const SECRET_REAL = {};
+        function secretMask(v) {
+            v = String(v || '');
+            if (!v) return '';
+            return '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022' + (v.length > 12 ? v.slice(-4) : '');
+        }
+        function setSecretField(id, real) {
+            const input = document.getElementById(id);
+            if (!input) return;
+            SECRET_REAL[id] = String(real || '');
+            const typing = document.activeElement === input && input.value !== '' && input.value !== (input.dataset.mask || '');
+            input.dataset.mask = secretMask(real);
+            if (!typing) { input.value = input.dataset.mask; input.classList.remove('revealed'); }
+        }
+        function getSecretField(id) {
+            const input = document.getElementById(id);
+            if (!input) return '';
+            const v = input.value.trim();
+            if (input.dataset.mask && v === input.dataset.mask) return SECRET_REAL[id] || '';
+            return v;
+        }
+        window.setSecretField = setSecretField;
+        window.getSecretField = getSecretField;
+
+        // Header button: full reload of the admin panel (the browser has no reload button in an installed app).
+        function reloadAdminPanel() {
+            const b = document.getElementById('reload-btn');
+            if (b) b.classList.add('reloading');
+            setTimeout(() => location.reload(), 150);
+        }
+        window.reloadAdminPanel = reloadAdminPanel;
+
         function toggleSecretVisibility(inputId, btnEl) {
             const input = document.getElementById(inputId);
+            if (input.dataset.mask && input.value === input.dataset.mask) {
+                window.showToast('Saved keys stay hidden. Type a new key to replace it.');
+                return;
+            }
             const useEl = btnEl.querySelector('use');
             const revealed = input.classList.toggle('revealed');
             useEl.setAttribute('href', revealed ? '#icon-eye-off' : '#icon-eye');
@@ -6098,6 +6158,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                     return;
                 }
                 pendingUsername = username;
+                try { localStorage.removeItem('pca_mfa_trust'); } catch (e) {} // a new password sign-in always needs the code again
                 await signInWithEmailAndPassword(auth, email, password);
                 // Correct credentials — clear this device's lockout counter.
                 clearLockout('login');
@@ -6213,16 +6274,22 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             // used to leave the username/password form on screen for seconds.
             const lookup = (async () => {
                 try {
-                    const snap = await getDocs(query(collection(db, "adminUsernames"), where("email", "==", user.email)));
-                    if (!snap.empty) currentAdminUsername = snap.docs[0].id;
-                    return snap;
-                } catch (e) { console.error('Admin username lookup error:', e); return null; }
+                    const st = await pcaAdminMfa({ op: 'status' });   // Worker: username + whether an authenticator is enrolled
+                    if (st && st.username) currentAdminUsername = st.username;
+                    return st;
+                } catch (e) { console.error('Admin MFA status error:', e); return null; }
             })();
 
             // Device already verified recently -> straight into the app, no waiting.
-            const sess = loginSessionState(user);
+            let sess = loginSessionState(user);
             if (sess === 'expired') { signOut(auth).catch(() => {}); return; } // 8h over -> full login again
-            if (sess === 'ok') { unlockAdminApp(false); return; }
+            if (sess === 'ok') {
+                // The trusted-device shortcut only counts while THIS sign-in really passed the Worker's 2nd-factor check.
+                let mfaOk = false;
+                try { const c = (await user.getIdTokenResult()).claims; mfaOk = Array.isArray(c.mfaTimes) && c.mfaTimes.includes(c.auth_time); } catch (e) {}
+                if (mfaOk) { unlockAdminApp(false); return; }
+                try { localStorage.removeItem('pca_mfa_trust'); } catch (e) {}
+            }
 
             // Otherwise go straight to the 6-digit code screen right away (the normal
             // case for an enrolled admin) instead of waiting for the lookup first.
@@ -6234,9 +6301,9 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
 
             const snap = await lookup;
             let totpSecret = null;
-            if (snap && !snap.empty) {
-                pendingUsername = snap.docs[0].id;
-                totpSecret = snap.docs[0].data().totpSecret || null;
+            if (snap && snap.username) {
+                pendingUsername = snap.username;
+                totpSecret = snap.enrolled ? 'enrolled' : null;
             }
             // Only switch screens if the lookup actually succeeded and shows the
             // admin has no authenticator yet (first-time enrollment).
@@ -6259,18 +6326,15 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             if (!/^\d{6}$/.test(code)) { errEl.textContent = 'Enter the 6-digit code.'; errEl.style.display = 'block'; return; }
             btn.disabled = true; btn.innerText = 'Verifying...';
             try {
-                const ok = await verifyTotpCode(pendingEnrollSecret, code);
-                if (!ok) {
-                    errEl.textContent = 'Wrong code. Check your phone\'s clock and try again.';
-                    errEl.style.display = 'block';
-                    btn.disabled = false; btn.innerText = 'Confirm & Enable';
-                    return;
-                }
-                await setDoc(doc(db, "adminUsernames", pendingUsername), { totpSecret: pendingEnrollSecret }, { merge: true });
+                await pcaAdminMfa({ op: 'enroll_confirm', secret: pendingEnrollSecret, code });
+                await auth.currentUser.getIdToken(true);   // pick up the new mfaTimes claim
                 unlockAdminApp(true);
             } catch (e) {
                 console.error('MFA enroll error:', e);
-                errEl.textContent = 'Something went wrong. Try again.';
+                errEl.textContent = e.message === 'WRONG_CODE' ? 'Wrong code. Check your phone\'s clock and try again.'
+                    : e.message === 'TOO_MANY' ? 'Too many attempts. Try again in 15 minutes.'
+                    : e.message === 'ALREADY_ENROLLED' ? 'An authenticator is already set up. Sign in again.'
+                    : 'Something went wrong. Try again.';
                 errEl.style.display = 'block';
                 btn.disabled = false; btn.innerText = 'Confirm & Enable';
             }
@@ -6286,24 +6350,28 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             if (!/^\d{6}$/.test(code)) { errEl.textContent = 'Enter the 6-digit code.'; errEl.style.display = 'block'; return; }
             btn.disabled = true; btn.innerText = 'Verifying...';
             try {
-                const q = query(collection(db, "adminUsernames"), where("email", "==", auth.currentUser.email));
-                const snap = await getDocs(q);
-                const secret = !snap.empty ? snap.docs[0].data().totpSecret : null;
-                const ok = secret && await verifyTotpCode(secret, code);
-                if (!ok) {
-                    registerFailedAttempt('mfa');
-                    if (!applyLockoutUI('mfa', 'mfa-challenge-btn', 'mfa-challenge-error', 'Verify & Sign In')) {
-                        errEl.textContent = 'Wrong code.';
-                        errEl.style.display = 'block';
-                        btn.disabled = false; btn.innerText = 'Verify & Sign In';
+                try {
+                    await pcaAdminMfa({ op: 'verify', code });
+                } catch (ve) {
+                    if (ve.message === 'WRONG_CODE') {
+                        registerFailedAttempt('mfa');
+                        if (!applyLockoutUI('mfa', 'mfa-challenge-btn', 'mfa-challenge-error', 'Verify & Sign In')) {
+                            errEl.textContent = 'Wrong code.';
+                            errEl.style.display = 'block';
+                            btn.disabled = false; btn.innerText = 'Verify & Sign In';
+                        }
+                        return;
                     }
-                    return;
+                    throw ve;
                 }
+                await auth.currentUser.getIdToken(true);   // pick up the new mfaTimes claim
                 clearLockout('mfa');
                 unlockAdminApp(true);
             } catch (e) {
                 console.error('MFA challenge error:', e);
-                errEl.textContent = 'Something went wrong. Try again.';
+                errEl.textContent = e.message === 'TOO_MANY' ? 'Too many attempts. Try again in 15 minutes.'
+                    : e.message === 'NOT_ENROLLED' ? 'No authenticator set up yet. Ask another admin to reset your 2FA.'
+                    : 'Something went wrong. Try again.';
                 errEl.style.display = 'block';
                 btn.disabled = false; btn.innerText = 'Verify & Sign In';
             }
@@ -7136,9 +7204,140 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         }
         window.renderOrdersList = renderOrdersList;
 
+        // ---------- Provider (external) orders ----------
+        // Purchases made straight in the provider's own app. They are read from G2Bulk's transaction history
+        // (charges only) and compared with the provider order ids saved on this panel's orders: a charge whose
+        // text carries one of those ids is "Store", anything else is "External". JCPlays has no history endpoint.
+        let orderViewMode = 'store';
+        let extFilter = 'external';
+        const EXT = { rows: [], loaded: false, loading: false, error: '', at: 0 };
+        const extExpanded = new Set();
+
+        function setOrderView(v) {
+            orderViewMode = (v === 'external') ? 'external' : 'store';
+            document.querySelectorAll('#order-view-tabs .pkg-type-tab').forEach(el => el.classList.toggle('active', el.dataset.v === orderViewMode));
+            const ext = orderViewMode === 'external';
+            const hide = (sel, h) => document.querySelectorAll(sel).forEach(el => { el.style.display = h ? 'none' : ''; });
+            hide('#order-list .order-stat-grid', ext);
+            hide('#orders-container', ext);
+            const bulk = document.getElementById('order-bulk-bar'); if (bulk && ext) { bulk.classList.remove('show'); bulk.classList.remove('active'); }
+            document.getElementById('ext-orders-wrap').style.display = ext ? 'block' : 'none';
+            if (ext) { if (!EXT.loaded && !EXT.loading) loadExternalOrders(false); else renderExternalOrders(); }
+            else renderOrdersList();
+        }
+        window.setOrderView = setOrderView;
+
+        function setExtFilter(f) {
+            extFilter = f;
+            document.querySelectorAll('#ext-filter-tabs .pkg-type-tab').forEach(el => el.classList.toggle('active', el.dataset.f === f));
+            renderExternalOrders();
+        }
+        window.setExtFilter = setExtFilter;
+
+        function storeProviderOrderIds() {
+            const ids = new Set();
+            const add = (x) => { if (x !== null && x !== undefined && String(x).trim() !== '') ids.add(String(x).trim()); };
+            Object.values(ORDERS).forEach(o => {
+                add(o.g2bulkOrderId); add(o.g2bulkVoucherOrderId);
+                if (Array.isArray(o.g2bulkSubOrders)) o.g2bulkSubOrders.forEach(sv => sv && add(sv.g2bulkOrderId));
+            });
+            return ids;
+        }
+        function txIsStoreLinked(t, ids) {
+            const text = [t.description, t.order_id, t.order, t.reference, t.reference_id, t.remark, t.note]
+                .filter(v => v !== null && v !== undefined).map(String).join(' ');
+            const tokens = text.match(/[A-Za-z0-9_-]+/g) || [];
+            return tokens.some(tok => ids.has(tok));
+        }
+
+        async function loadExternalOrders(force) {
+            const box = document.getElementById('ext-orders-container');
+            const btn = document.getElementById('ext-refresh-btn');
+            if (EXT.loading) return;
+            if (!G2BULK_SETTINGS.apiKey) {
+                EXT.error = 'Add your G2Bulk API key first.'; EXT.rows = []; EXT.loaded = false;
+                renderExternalOrders(); return;
+            }
+            EXT.loading = true; EXT.error = '';
+            if (btn) { btn.disabled = true; btn.innerText = 'Loading...'; }
+            box.innerHTML = '<div class="pca-load-box"><span class="pca-spin pca-spin-bars"></span></div>';
+            try {
+                try { if (window.ensureOrdersLoaded) await window.ensureOrdersLoaded(); } catch (e) { /* matching just has fewer ids */ }
+                const dateFrom = document.getElementById('order-date-from')?.value || '';
+                const rows = [];
+                const EXT_MAX_ORDERS = 100;   // newest 100 purchases
+                for (let page = 1; page <= 6; page++) {
+                    const res = await fetch('https://api.g2bulk.com/v1/transactions?page=' + page + '&limit=50', { headers: { 'X-API-Key': G2BULK_SETTINGS.apiKey } });
+                    const data = await res.json();
+                    if (!data.success) throw new Error(data.message || 'Failed to load G2Bulk transactions');
+                    const batch = data.data || [];
+                    rows.push(...batch);
+                    if (rows.filter(t => t.transaction_type === 'charge_balance').length >= EXT_MAX_ORDERS) break;
+                    if (batch.length < 50) break;
+                    const oldest = batch[batch.length - 1] && batch[batch.length - 1].created_at;
+                    if (dateFrom && oldest && new Date(oldest) < new Date(dateFrom + 'T00:00:00')) break;
+                }
+                EXT.rows = rows.filter(t => t.transaction_type === 'charge_balance').slice(0, EXT_MAX_ORDERS);
+                EXT.loaded = true; EXT.at = Date.now();
+            } catch (e) {
+                console.error('Provider orders error:', e);
+                EXT.error = e.message || 'Failed to load provider orders';
+            } finally {
+                EXT.loading = false;
+                if (btn) { btn.disabled = false; btn.innerText = 'Refresh'; }
+                renderExternalOrders();
+            }
+        }
+        window.loadExternalOrders = loadExternalOrders;
+
+        function toggleExtRow(i) { if (extExpanded.has(i)) extExpanded.delete(i); else extExpanded.add(i); renderExternalOrders(); }
+        window.toggleExtRow = toggleExtRow;
+
+        function renderExternalOrders() {
+            const box = document.getElementById('ext-orders-container');
+            const sum = document.getElementById('ext-orders-summary');
+            if (!box || EXT.loading) return;
+            if (EXT.error) { box.innerHTML = '<p class="empty-msg" style="color:var(--danger);">' + escapeHtml(EXT.error) + '</p>'; sum.textContent = ''; return; }
+            if (!EXT.loaded) { box.innerHTML = '<p class="empty-msg">Tap Refresh to load provider orders.</p>'; sum.textContent = ''; return; }
+            const q = (document.getElementById('order-search')?.value || '').trim().toLowerCase();
+            const from = document.getElementById('order-date-from')?.value || '';
+            const to = document.getElementById('order-date-to')?.value || '';
+            const ids = storeProviderOrderIds();
+            const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            const all = EXT.rows.map(t => ({ t, store: txIsStoreLinked(t, ids) }));
+            const list = all.filter(({ t, store }) => {
+                if (extFilter === 'external' && store) return false;
+                if (extFilter === 'store' && !store) return false;
+                if (from || to) {
+                    if (!t.created_at) return false;
+                    const day = ymd(new Date(t.created_at));
+                    if (from && day < from) return false;
+                    if (to && day > to) return false;
+                }
+                return !q || String(t.description || '').toLowerCase().includes(q);
+            }).sort((a, b) => new Date(b.t.created_at || 0) - new Date(a.t.created_at || 0));
+            const total = list.reduce((n, { t }) => n + (Number(t.amount) || 0), 0);
+            sum.textContent = list.length + ' order' + (list.length === 1 ? '' : 's') + ' \u00b7 ' + (Math.round(total * 100) / 100) + ' USD'
+                + ' \u00b7 matched to store orders by provider order id found in the charge text';
+            if (!list.length) { box.innerHTML = '<p class="empty-msg">No provider orders in this view.</p>'; return; }
+            box.innerHTML = list.map(({ t, store }, i) => {
+                const dateStr = t.created_at ? new Date(t.created_at).toLocaleString() : '';
+                const open = extExpanded.has(t.id !== undefined ? t.id : i);
+                const key = JSON.stringify(t.id !== undefined ? t.id : i);
+                const raw = open ? '<div class="tx-row-sub" style="margin:6px 0 4px 44px;word-break:break-all;">' + Object.keys(t).map(k => escapeHtml(k) + ': ' + escapeHtml(String(t[k]))).join('<br>') + '</div>' : '';
+                return '<div class="tx-row" style="cursor:pointer;flex-wrap:wrap;" onclick=\'toggleExtRow(' + key + ')\'>'
+                    + '<div class="tx-row-icon" style="background:' + (store ? '#E7F6EC' : 'var(--danger-soft)') + ';"><svg class="ui-icon" style="stroke:' + (store ? '#1E8E4F' : 'var(--danger-strong)') + ';"><use href="#icon-' + (store ? 'check' : 'trending-up') + '"></use></svg></div>'
+                    + '<div class="tx-row-info"><span class="tx-row-title">' + escapeHtml(String(t.description || 'Provider purchase')) + '</span>'
+                    + '<span class="tx-row-sub">' + escapeHtml(dateStr) + (dateStr ? ' \u00b7 ' : '') + (store ? 'Store' : 'External') + ' \u00b7 Balance after: ' + escapeHtml(String(t.balance_after)) + '</span></div>'
+                    + '<span class="tx-row-amount" style="color:var(--danger-strong);">-' + escapeHtml(String(t.amount)) + '</span>' + raw + '</div>';
+            }).join('');
+        }
+        window.renderExternalOrders = renderExternalOrders;
+
         // Renders from the ORDERS cache rather than a live snapshot, so it can also be
         // called from listenGames() to fill in thumbnails once game images arrive.
         function renderOrdersListImpl() {
+            if (orderViewMode === 'external') { renderExternalOrders(); return; }
             const searchTerm = (document.getElementById('order-search')?.value || '').trim().toLowerCase();
             const dateFrom = document.getElementById('order-date-from')?.value || '';
             const dateTo = document.getElementById('order-date-to')?.value || '';
@@ -8368,6 +8567,23 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             return d;
         }
         window.pcaAdminWallet = pcaAdminWallet;
+
+        // 2nd-factor check done by the Worker (/admin-mfa): status / verify / enroll_confirm. Works with a plain
+        // password sign-in (no admin claim needed yet). On success the Worker adds this sign-in to the `mfaTimes`
+        // claim; the caller then refreshes the ID token so Firestore rules + Worker see it.
+        async function pcaAdminMfa(body) {
+            const u = auth.currentUser;
+            if (!u) throw new Error('NOT_SIGNED_IN');
+            const tok = await u.getIdToken();
+            const res = await window.__pcaRawFetch((typeof ADMIN_SYNC_WORKER_URL !== 'undefined' ? ADMIN_SYNC_WORKER_URL : 'https://telegram-order.pca-game-store.workers.dev') + '/admin-mfa', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+                body: JSON.stringify(body)
+            });
+            const d = await res.json().catch(() => ({}));
+            if (!res.ok || !d.ok) throw new Error(d.error || ('Request failed (' + res.status + ')'));
+            return d;
+        }
 
         async function creditWalletTopup(id, note) {
             const d = await pcaAdminWallet({ op: 'topup_confirm', topupId: id, note: String(note || '') });
@@ -13041,10 +13257,10 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             onSnapshot(doc(db, "settings", "g2bulk"), (docSnap) => {
                 g2bulkLoaded = true;
                 const data = docSnap.exists() ? docSnap.data() : {};
-                document.getElementById('g2bulk-api-key').value = data.apiKey || '';
+                setSecretField('g2bulk-api-key', data.apiKey);
                 document.getElementById('g2bulk-usd-rate').value = data.usdRate || 4500;
                 document.getElementById('g2bulk-webhook-url').value = data.webhookUrl || '';
-                document.getElementById('g2bulk-webhook-secret').value = data.webhookSecret || '';
+                setSecretField('g2bulk-webhook-secret', data.webhookSecret);
                 document.getElementById('g2bulk-low-balance-alert').value = data.lowBalanceAlert || '';
                 // Field may not exist yet on older saved docs — default to on so
                 // existing setups keep working exactly as before this toggle existed.
@@ -13128,10 +13344,10 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         window.syncPublicRates = syncPublicRates;
 
         async function saveG2BulkKey() {
-            const apiKey = document.getElementById('g2bulk-api-key').value.trim();
+            const apiKey = getSecretField('g2bulk-api-key');
             const usdRate = Number(document.getElementById('g2bulk-usd-rate').value) || 4500;
             const webhookUrl = document.getElementById('g2bulk-webhook-url').value.trim();
-            const webhookSecret = document.getElementById('g2bulk-webhook-secret').value.trim();
+            const webhookSecret = getSecretField('g2bulk-webhook-secret');
             const lowBalanceAlert = Number(document.getElementById('g2bulk-low-balance-alert').value) || 0;
             const enabled = document.getElementById('g2bulk-enabled').checked;
             const btn = document.getElementById('save-g2bulk-btn');
@@ -13446,10 +13662,10 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             telegramListenerAttached = true;
             onSnapshot(doc(db, "settings", "telegramBot"), (docSnap) => {
                 const data = docSnap.exists() ? docSnap.data() : {};
-                document.getElementById('tg-bot-token').value = data.botToken || '';
+                setSecretField('tg-bot-token', data.botToken);
                 document.getElementById('tg-chat-id').value = data.chatId || '';
                 document.getElementById('tg-webhook-url').value = data.webhookUrl || '';
-                document.getElementById('tg-webhook-secret').value = data.webhookSecret || '';
+                setSecretField('tg-webhook-secret', data.webhookSecret);
                 document.getElementById('tg-bot-username').value = data.botUsername || '';
                 document.getElementById('tg-enabled').checked = !!data.enabled;
                 TELEGRAM_SETTINGS = {
@@ -13481,10 +13697,10 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         window.closeTelegramBotModal = closeTelegramBotModal;
 
         async function saveTelegramBotSettings() {
-            const botToken = document.getElementById('tg-bot-token').value.trim();
+            const botToken = getSecretField('tg-bot-token');
             const chatId = document.getElementById('tg-chat-id').value.trim();
             const webhookUrl = document.getElementById('tg-webhook-url').value.trim();
-            const webhookSecret = document.getElementById('tg-webhook-secret').value.trim();
+            const webhookSecret = getSecretField('tg-webhook-secret');
             const botUsername = document.getElementById('tg-bot-username').value.trim().replace(/^@/, '');
             const enabled = document.getElementById('tg-enabled').checked;
             const btn = document.getElementById('save-tg-btn');
@@ -13521,7 +13737,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         window.saveTelegramBotSettings = saveTelegramBotSettings;
 
         async function sendTestTelegramMessage() {
-            const botToken = document.getElementById('tg-bot-token').value.trim();
+            const botToken = getSecretField('tg-bot-token');
             const chatId = document.getElementById('tg-chat-id').value.trim();
             const statusEl = document.getElementById('tg-status');
             statusEl.style.display = 'block';
@@ -15152,7 +15368,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
         // go through a small server-side proxy instead of calling G2Bulk directly
         // from this page.
         async function verifyG2BulkKey() {
-            const apiKey = document.getElementById('g2bulk-api-key').value.trim();
+            const apiKey = getSecretField('g2bulk-api-key');
             const statusEl = document.getElementById('g2bulk-status');
             const gridEl = document.getElementById('g2bulk-result-grid');
             if (!apiKey) {
@@ -15283,7 +15499,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
                 document.getElementById('jcplays-proxy-url').value = data.proxyUrl || '';
                 document.getElementById('jcplays-uid').value = data.uid || '';
                 document.getElementById('jcplays-email').value = data.email || '';
-                document.getElementById('jcplays-mkey').value = data.mKey || '';
+                setSecretField('jcplays-mkey', data.mKey);
                 document.getElementById('jcplays-low-balance-alert').value = data.lowBalanceAlert || '';
                 document.getElementById('jcplays-enabled').checked = data.enabled !== false;
             }
@@ -15374,7 +15590,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             const proxyUrl = document.getElementById('jcplays-proxy-url').value.trim();
             const uid = document.getElementById('jcplays-uid').value.trim();
             const email = document.getElementById('jcplays-email').value.trim();
-            const mKey = document.getElementById('jcplays-mkey').value.trim();
+            const mKey = getSecretField('jcplays-mkey');
             const lowBalanceAlert = Number(document.getElementById('jcplays-low-balance-alert').value) || 0;
             const enabled = document.getElementById('jcplays-enabled').checked;
             const btn = document.getElementById('save-jcplays-btn');
@@ -15415,7 +15631,7 @@ html :is(div, span):has(> :is(button, a, .btn)):not(:has(> :not(button, a, .btn)
             const proxyUrl = document.getElementById('jcplays-proxy-url').value.trim();
             const uid = document.getElementById('jcplays-uid').value.trim();
             const email = document.getElementById('jcplays-email').value.trim();
-            const mKey = document.getElementById('jcplays-mkey').value.trim();
+            const mKey = getSecretField('jcplays-mkey');
             const statusEl = document.getElementById('jcplays-status');
             const btn = document.getElementById('verify-jcplays-btn');
 
