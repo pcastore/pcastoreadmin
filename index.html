@@ -2449,8 +2449,8 @@ body::after {
 /* glass cards, stat tiles, modals, sheets */
 html .admin-card, html .stat-card, html .modal-box, html .quick-topup-grid, html .topup-user-chip,
 html .users-grid > *, html .game-picker-grid > *, html .details-grid > *, html .udp-stat-grid > *,
-html .stat-grid > *, html .order-stat-grid > *, html .stats-row > * {
-  background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(214,232,255,.34)) !important;
+html .stat-grid > *, html .stats-row > * {
+  background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(226,238,255,.72)) !important;
   -webkit-backdrop-filter:blur(12px) saturate(160%); backdrop-filter:blur(12px) saturate(160%);
   border:1px solid rgba(255,255,255,.85) !important;
   box-shadow:0 10px 28px -16px rgba(37,99,235,.40), inset 0 1px 0 rgba(255,255,255,.95) !important;
@@ -13532,7 +13532,7 @@ html .od-grid > .od-cell > .od-label { background:rgba(219,234,254,.7) !importan
                 // Refresh the public settings/providerFlags mirror so the
                 // Storefront sees the new enabled/disabled state right away.
                 callAdminSyncClaims();
-                if (!(await syncPublicRates(usdRate))) window.showToast('Bot အတွက် rate mirror မရပါ — Firestore rules မှာ settings/publicRates ခွင့်ပြုပါ', 'fail');
+                if (usdRate !== oldUsdRate && !(await syncPublicRates(usdRate))) window.showToast('Bot အတွက် rate mirror မရပါ — Firestore rules မှာ settings/publicRates ခွင့်ပြုပါ', 'fail');
                 closeG2BulkModal();   // close right away; the Cost rescale below can take a few seconds
                 if (usdRate !== oldUsdRate) {
                     try {
