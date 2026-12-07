@@ -1607,6 +1607,7 @@ i.src = u;
                     <span class="resync-group"><span class="resync-stepper"><button type="button" class="rs-btn" onclick="stepResyncMargin(-1)" aria-label="Decrease margin">&minus;</button><input type="number" class="resync-margin-input" value="5" min="0" max="100" step="any" inputmode="decimal" onchange="setResyncMargin(this.value)" aria-label="Resync margin %"><span class="rs-pct">%</span><button type="button" class="rs-btn" onclick="stepResyncMargin(1)" aria-label="Increase margin">+</button></span><button class="btn btn-outline" onclick="resyncAllPricesToMargin()" title="Package အားလုံးရဲ့ Price ကို လက်ရှိ Cost အပေါ် − / + နဲ့ ရွေးထားတဲ့ % margin ရောက်အောင် ချိန်ညှိပေးမယ် (Cost မရှိသေးတဲ့ row တွေကိုတော့ ကျော်သွားမယ်)"><svg class="ui-icon" style="width:13px;height:13px;"><use href="#icon-refresh"></use></svg> Resync</button></span>
                     <!-- Provider import + its own Debug button kept as adjacent pairs, instead of both Debug buttons being separated from the imports they check. -->
                     <button class="btn btn-outline" id="g2bulk-import-btn" onclick="importG2BulkCatalogue()" style="display:none;">Import from G2Bulk</button>
+                    <button class="btn btn-outline" id="g2bulk-extra-import-btn" onclick="openG2BulkExtraPicker()" style="display:none;" title="ဒီ game ရဲ့ တခြား server (တခြား game code) က package တွေကို import လုပ်မယ်">+ Other Server</button>
                     <button class="btn btn-outline" id="g2bulk-debug-btn" onclick="debugG2BulkServerCheck()" style="display:none;" title="Import မလုပ်ဘဲ G2Bulk ရဲ့ fields/servers raw response ကို စစ်ကြည့်မယ်"><svg class="ui-icon" style="width:13px;height:13px;"><use href="#icon-code"></use></svg> Debug</button>
                 </div>
                 <button class="btn btn-primary" id="pkg-apply-all-cost-btn" onclick="applyAllCostUpdates()" style="display:none;width:100%;justify-content:center;gap:6px;background:#FF9500;"><svg class="ui-icon" style="width:14px;height:14px;stroke:#fff;"><use href="#icon-refresh"></use></svg> <span id="pkg-apply-all-cost-label">Update All Costs</span></button>
@@ -6587,8 +6588,8 @@ ov.innerHTML = `<div class="modal-box">
                         <div class="modal-close" role="button" aria-label="Close"><svg class="ui-icon" style="width:16px;"><use href="#icon-close"></use></svg></div></div>
                     <p class="pkg-import-sub">Add to tab</p>
                     <div class="pkg-import-tabs">${['__auto', ...tabs].map(t => `<button type="button" class="pkg-import-tab ${t === chosen ? 'active' : ''}" data-tab="${escapeHtml(t)}">${t === '__auto' ? 'Auto' : escapeHtml(pkgTabLabel(t))}</button>`).join('')}</div>
-                    <label class="pkg-import-selectall"><span><input type="checkbox" id="pkg-import-all" checked style="width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--accent);">Select all</span><span id="pkg-import-count"></span></label>
-                    <div class="pkg-import-list">${items.map((it, i) => `<label class="pkg-import-item" style="animation-delay:${Math.min(i, 10) * 25}ms"><input type="checkbox" checked data-i="${i}"><span class="pkg-import-name">${escapeHtml(String(it.name))}</span><span class="pkg-import-price">${Number(it.price || 0).toLocaleString()} MMK</span></label>`).join('')}</div>
+                    <label class="pkg-import-selectall"><span><input type="checkbox" id="pkg-import-all" style="width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--accent);">Select all</span><span id="pkg-import-count"></span></label>
+                    <div class="pkg-import-list">${items.map((it, i) => `<label class="pkg-import-item" style="animation-delay:${Math.min(i, 10) * 25}ms"><input type="checkbox" data-i="${i}"><span class="pkg-import-name">${escapeHtml(String(it.name))}</span><span class="pkg-import-price">${Number(it.price || 0).toLocaleString()} MMK</span></label>`).join('')}</div>
                     <div class="pkg-import-actions"><button type="button" class="btn btn-outline" id="pkg-import-skip">Skip</button><button type="button" class="btn pkg-import-add" id="pkg-import-ok">Add</button></div>
                 </div>`;
 document.body.appendChild(ov);
@@ -6630,7 +6631,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('show')
 }
 async function addImportedRows(newItems, noun) {
 const p = await pickNewPackages(newItems, noun);
-p.items.forEach(it => addPkgRowIn(it.args, p.tab));
+withPkgBulk(() => p.items.forEach(it => addPkgRowIn(it.args, p.tab)));
 if (p.items.length) {
 if (p.tab && p.tab !== '__auto') switchPackageTab(p.tab);
 pcaAnimNewRows(p.items.length);
@@ -6644,7 +6645,7 @@ const PKG_TICKET_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100
 const PKG_TICKET_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(PKG_TICKET_SVG);
 window.PKG_TICKET_IMG = PKG_TICKET_IMG;
 function pkgFallbackImage() { return PKG_TICKET_IMG; }
-function addPackageRow(amount = '', cost = '', price = '', g2bulkName = '', jcplaysProductId = '', image = '', type = 'currency', tab = null, autoDetectType = false, voucherProductId = '', _unusedA = '', _unusedB = '', provider = null, badge = '') {
+function addPackageRow(amount = '', cost = '', price = '', g2bulkName = '', jcplaysProductId = '', image = '', type = 'currency', tab = null, autoDetectType = false, voucherProductId = '', _unusedA = '', _unusedB = '', provider = null, badge = '', g2bulkGame = '') {
 const list = document.getElementById('edit-packages-list');
 if (autoDetectType) {
 type = detectPkgTypeFromName(amount);
@@ -6682,7 +6683,7 @@ row.innerHTML = `
                                     <img class="pkg-summary-thumb-img" src="${escapeHtml(safeUrl(image) || pkgFallbackImage())}" loading="lazy" decoding="async" style="${(image || pkgFallbackImage()) ? '' : 'display:none;'}">
                                     <span class="pkg-summary-thumb-placeholder" style="${(image || pkgFallbackImage()) ? 'display:none;' : ''}">+</span>
                                 </div>
-                                <span class="pkg-summary-name">${amount || 'Unnamed package'}</span>
+                                <span class="pkg-summary-name">${amount || 'Unnamed package'}</span>${g2bulkGame ? `<span class="pkg-summary-src">${escapeHtml(g2bulkGame)}</span>` : ''}
                                 <span class="pkg-summary-badge-tag" style="${badge === 'top' || badge === 'hot' ? '' : 'display:none;'}padding:1px 6px;border-radius:8px;font-size:9px;font-weight:500;color:#fff;background:${badge === 'top' ? 'linear-gradient(135deg,#FFC93C,#FF9800)' : 'linear-gradient(135deg,#FF8A65,#FF3D57)'};">⭐${badge === 'top' ? 'TOP' : 'HOT'}</span>
                             </div>
                             <span class="pkg-summary-dot ${type === 'package' ? 'pkg-dot-package' : ''}" title="${type === 'package' ? 'Package (wide banner)' : 'Currency (grid card)'}"></span>
@@ -6705,8 +6706,20 @@ row.innerHTML = `
                                 <span>Package ပြင်ရန်</span>
                                 <div class="pkg-card-close pkg-x-icon" onclick="collapsePackageRow(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></div>
                             </div>
-                            <div class="pkg-row-top">
-                                <input type="text" class="pkg-amount" value="${amount}" style="flex:1;min-width:0;padding:8px;border:1px solid var(--fill-soft);border-radius:6px;font-size:12px;">
+                            <div class="pkg-top3">
+                                <div class="pkg-price-field">
+                                    <label>Name</label>
+                                    <input type="text" class="pkg-amount" value="${amount}">
+                                </div>
+                                <div class="pkg-price-field">
+                                    <label title="Cost (မသိမ်း — Store မှာ မပြပါ)">Cost</label>
+                                    <input type="number" class="pkg-cost" value="${cost}" oninput="updatePackageProfit(this)" inputmode="numeric">
+                                    <button type="button" class="pkg-cost-update-btn" style="display:none;" onclick="applyCostUpdate(this)"></button>
+                                </div>
+                                <div class="pkg-price-field">
+                                    <label title="Price (Store မှာ ပြမည်)">Price <span class="pkg-profit-badge" title="Profit margin = (Price − Cost) / Cost">--</span></label>
+                                    <input type="number" class="pkg-price" value="${price}" oninput="updatePackageProfit(this)" onblur="enforceMinPriceMargin(this)" inputmode="numeric">
+                                </div>
                             </div>
                             <div class="pkg-row-pair">
                                 <div class="pkg-price-field">
@@ -6729,46 +6742,31 @@ row.innerHTML = `
                                 </div>
                                 <input type="file" accept="image/*" class="pkg-img-file" style="display:none;" onchange="handlePackageImageSelect(this)">
                                 <div class="pkg-media-right">
-                                    <div class="pkg-type-toggle">
-                                        <button type="button" class="pkg-type-opt ${type !== 'package' ? 'active' : ''}" data-value="currency" onclick="setPkgType(this,'currency')" title="How this package's card looks in the Store grid">
-                                            <svg class="ui-icon" style="width:12px;height:12px;"><use href="#icon-grid"></use></svg>
-                                            Currency
-                                        </button>
-                                        <button type="button" class="pkg-type-opt ${type === 'package' ? 'active' : ''}" data-value="package" onclick="setPkgType(this,'package')" title="How this package's card looks in the Store grid">
-                                            <svg class="ui-icon" style="width:12px;height:12px;"><use href="#icon-list"></use></svg>
-                                            Package
-                                        </button>
-                                    </div>
                                     <select class="pkg-type" style="display:none;">
                                         <option value="currency" ${type !== 'package' ? 'selected' : ''}>Currency (grid card)</option>
                                         <option value="package" ${type === 'package' ? 'selected' : ''}>Package (wide banner)</option>
                                     </select>
+                                    <select class="pkg-provider" style="display:none;">
+                                        <option value="manual" ${resolvedProvider === 'manual' ? 'selected' : ''}>Manual</option>
+                                        <option value="g2bulk" ${resolvedProvider === 'g2bulk' ? 'selected' : ''}>G2Bulk</option>
+                                        <option value="jcplays" ${resolvedProvider === 'jcplays' ? 'selected' : ''}>JCPlays</option>
+                                    </select>
+                                    <input type="hidden" class="pkg-g2bulk-game" value="${escapeHtml(g2bulkGame)}">
+                                    <div class="pkg-src-line" style="display:none;">
+                                        <span class="pkg-src-tag">${g2bulkGame ? 'G2Bulk · ' + escapeHtml(g2bulkGame) : 'G2Bulk'}</span>
+                                        <input type="text" class="pkg-g2bulk" value="${g2bulkName}" readonly tabindex="-1">
+                                    </div>
+                                    <div class="pkg-src-line" style="display:none;">
+                                        <span class="pkg-src-tag">JCPlays</span>
+                                        <input type="text" class="pkg-jcplays" value="${jcplaysProductId}" readonly tabindex="-1">
+                                    </div>
+                                    <div class="pkg-src-line" style="display:none;">
+                                        <span class="pkg-src-tag">Voucher</span>
+                                        <input type="text" class="pkg-voucher-id" value="${voucherProductId}" readonly tabindex="-1">
+                                    </div>
                                     <div class="pkg-img-remove" onclick="removePackageImage(this)" style="${image ? '' : 'display:none;'}">Remove img</div>
                                 </div>
                             </div>
-                            <div class="pkg-row-pricing">
-                                <div class="pkg-price-field">
-                                    <label>Cost (မသိမ်း — Store မှာ မပြပါ)</label>
-                                    <input type="number" class="pkg-cost" value="${cost}" oninput="updatePackageProfit(this)" style="width:100%;padding:8px;border:1px solid var(--fill-soft);border-radius:6px;font-size:12px;">
-                                    <button type="button" class="pkg-cost-update-btn" style="display:none;" onclick="applyCostUpdate(this)"></button>
-                                </div>
-                                <div class="pkg-price-field">
-                                    <label>Price (Store မှာ ပြမည်)</label>
-                                    <input type="number" class="pkg-price" value="${price}" oninput="updatePackageProfit(this)" onblur="enforceMinPriceMargin(this)" style="width:100%;padding:8px;border:1px solid var(--fill-soft);border-radius:6px;font-size:12px;">
-                                </div>
-                                <div class="pkg-profit-badge" title="Profit margin = (Price − Cost) / Cost">--</div>
-                            </div>
-                            <div class="pkg-provider-row" style="display:flex;align-items:center;gap:8px;">
-                                <label style="margin:0;font-size:11px;color:var(--text-muted);white-space:nowrap;">Auto-Fulfill</label>
-                                <select class="pkg-provider" onchange="refreshPackageRowProviderVisibility()" style="flex:1;padding:6px 8px;border:1px solid var(--fill-soft);border-radius:6px;font-size:11px;background:var(--surface);color:var(--text-primary);">
-                                    <option value="manual" ${resolvedProvider === 'manual' ? 'selected' : ''}>Manual (no auto-fulfill)</option>
-                                    <option value="g2bulk" ${resolvedProvider === 'g2bulk' ? 'selected' : ''}>G2Bulk</option>
-                                    <option value="jcplays" ${resolvedProvider === 'jcplays' ? 'selected' : ''}>JCPlays (Redeem Code)</option>
-                                </select>
-                            </div>
-                            <input type="text" class="pkg-g2bulk" value="${g2bulkName}" style="padding:7px 8px;border:1px solid var(--fill-soft);border-radius:6px;font-size:11px;color:var(--text-secondary);display:none;">
-                            <input type="text" class="pkg-jcplays" value="${jcplaysProductId}" style="padding:7px 8px;border:1px solid var(--fill-soft);border-radius:6px;font-size:11px;color:var(--text-secondary);display:none;">
-                            <input type="text" class="pkg-voucher-id" value="${voucherProductId}" style="padding:7px 8px;border:1px solid var(--fill-soft);border-radius:6px;font-size:11px;color:var(--text-secondary);display:none;">
                             <span class="pkg-stock-badge"></span>
                             <div class="pkg-card-footer">
                                 <button type="button" class="pkg-card-save-btn" onclick="collapsePackageRow(this)">Save</button>
@@ -6779,31 +6777,30 @@ row.innerHTML = `
             `;
 list.appendChild(row);
 makePackageRowDraggable(row);
-renderPkgTabBar();
-applyPackageTabFilter();
+if (!pkgBulkAdd) { renderPkgTabBar(); applyPackageTabFilter(); }
 updatePackageProfit(row.querySelector('.pkg-price'));
-refreshPackageRowProviderVisibility();
+refreshPackageRowProviderVisibility(row);
 }
-function refreshPackageRowProviderVisibility() {
+let pkgBulkAdd = false;
+function withPkgBulk(fn) {
+pkgBulkAdd = true;
+try { fn(); } finally { pkgBulkAdd = false; renderPkgTabBar(); applyPackageTabFilter(); }
+}
+function refreshPackageRowProviderVisibility(onlyRow) {
 const isVoucherGame = currentFulfillProvider === 'g2bulk_voucher';
-document.querySelectorAll('#edit-packages-list .package-row').forEach(row => {
-const providerRow = row.querySelector('.pkg-provider-row');
+const _rows = (onlyRow && onlyRow.classList) ? [onlyRow] : document.querySelectorAll('#edit-packages-list .package-row');
+_rows.forEach(row => {
 const g2 = row.querySelector('.pkg-g2bulk');
 const jc = row.querySelector('.pkg-jcplays');
 const vc = row.querySelector('.pkg-voucher-id');
-if (!providerRow) return;
-if (isVoucherGame) {
-providerRow.style.display = 'none';
-g2.style.display = 'none';
-jc.style.display = 'none';
-vc.style.display = 'block';
-} else {
-providerRow.style.display = 'flex';
-vc.style.display = 'none';
-const rowProvider = row.querySelector('.pkg-provider').value;
-g2.style.display = rowProvider === 'g2bulk' ? 'block' : 'none';
-jc.style.display = rowProvider === 'jcplays' ? 'block' : 'none';
-}
+if (!g2 || !jc || !vc) return;
+const show = (el, on) => { const w = el.closest('.pkg-src-line'); if (w) w.style.display = on ? '' : 'none'; };
+const g2v = !!g2.value.trim(), jcv = !!jc.value.trim();
+show(g2, !isVoucherGame && g2v);
+show(jc, !isVoucherGame && jcv);
+show(vc, isVoucherGame || !!vc.value.trim());
+const ps = row.querySelector('.pkg-provider');
+if (ps) ps.value = (!isVoucherGame && g2v) ? 'g2bulk' : (!isVoucherGame && jcv) ? 'jcplays' : 'manual';
 });
 }
 window.refreshPackageRowProviderVisibility = refreshPackageRowProviderVisibility;
@@ -6946,6 +6943,10 @@ select.innerHTML = allTabs.map(t => `<option value="${escapeHtml(t)}" ${t === cu
 function movePackageToTab(selectEl) {
 const row = selectEl.closest('.package-row');
 row.dataset.tab = selectEl.value;
+if (selectEl.value === 'package' || selectEl.value === 'currency') {
+const tsel = row.querySelector('.pkg-type');
+if (tsel) tsel.value = selectEl.value;
+}
 renderPkgTabBar();
 }
 window.movePackageToTab = movePackageToTab;
@@ -7218,11 +7219,16 @@ window.showToast(`Image removed from ${rows.length} package(s) ✓`, 'success');
 }
 Object.assign(window, { stepResyncMargin, setResyncMargin, togglePkgSelectMode, exitPkgSelectMode, pkgSelectAllInTab, pkgClearSelection, handleBulkPkgImage, bulkRemovePkgImage, resyncAllPricesToMargin });
 const AUTO_PRICE_MARGIN_PCT = 3;
-function autoPriceForCost(cost, marginPct = AUTO_PRICE_MARGIN_PCT) {
+function gameAutoMarginPct() {
+const v = parseFloat((document.getElementById('edit-game-margin') || {}).value);
+return (!isNaN(v) && v >= 0 && v <= 100) ? v : AUTO_PRICE_MARGIN_PCT;
+}
+function priceStepForRaw(raw) { return raw >= 100000 ? 1000 : raw >= 50000 ? 500 : raw >= 10000 ? 100 : 50; }
+function autoPriceForCost(cost, marginPct = gameAutoMarginPct()) {
 if (!cost || cost <= 0) return 0;
 marginPct = Math.max(0, Number(marginPct) || 0);
 const raw = cost * (1 + marginPct / 100);
-const step = raw >= 10000 ? 100 : 50;
+const step = priceStepForRaw(raw);
 return Math.ceil(raw / step) * step;
 }
 let resyncMarginPct = AUTO_PRICE_MARGIN_PCT;
@@ -7241,6 +7247,9 @@ try { setDoc(doc(db, "settings", "pricing"), { resyncMarginPct: v }, { merge: tr
 }
 function stepResyncMargin(d) { setResyncMargin(resyncMarginPct + d * 0.25); }
 function editorMarginPct() {
+return gameAutoMarginPct();
+}
+function resyncMarginForAction() {
 const v = parseFloat((document.getElementById('edit-game-margin') || {}).value);
 return (!isNaN(v) && v >= 0 && v <= 100) ? v : resyncMarginPct;
 }
@@ -7255,7 +7264,7 @@ window.showToast(useSelected ? 'Select at least one package first' : 'No package
 return;
 }
 const scopeText = useSelected ? `${rows.length} selected package(s)` : 'every package (all tabs)';
-const marginNow = editorMarginPct();
+const marginNow = resyncMarginForAction();
 if (!confirm(`This overwrites Price on ${scopeText} to hold a ${marginNow}% margin above its current Cost. Continue?`)) return;
 let changed = 0, skipped = 0;
 rows.forEach(row => {
@@ -7387,11 +7396,11 @@ builtinPkgTabLabels = {
 package: (g.packageTabLabels && g.packageTabLabels.package) || 'Package',
 currency: (g.packageTabLabels && g.packageTabLabels.currency) || 'Currency'
 };
-(g.packages || []).forEach(p => {
+withPkgBulk(() => (g.packages || []).forEach(p => {
 const savedTab = p.tab || p.type || 'currency';
 const effectiveTab = ['package', 'currency'].includes(savedTab) ? detectPkgTypeFromName(p.amount) : savedTab;
-addPackageRow(p.amount, p.cost || '', p.price, p.g2bulk || '', p.jcplays || '', p.image || '', effectiveTab, effectiveTab, false, p.voucherId || '', '', '', null, p.badge || '');
-});
+addPackageRow(p.amount, p.cost || '', p.price, p.g2bulk || '', p.jcplays || '', p.image || '', effectiveTab, effectiveTab, false, p.voucherId || '', '', '', null, p.badge || '', p.g2bulkGame || '');
+}));
 renderPkgTabBar();
 switchPackageTab('package');
 document.getElementById('edit-game-g2bulk-code').value = g.g2bulkCode || '';
@@ -7565,13 +7574,15 @@ const playerIdRequired = document.getElementById('edit-game-playerid').checked;
 const serverIdRequired = playerIdRequired && document.getElementById('edit-game-serverid').checked;
 const charNameRequired = document.getElementById('edit-game-charname').checked;
 const packages = Array.from(document.querySelectorAll('#edit-packages-list .package-row')).map(row => {
-const rowProvider = row.querySelector('.pkg-provider') ? row.querySelector('.pkg-provider').value : 'manual';
+const _g2Name = row.querySelector('.pkg-g2bulk').value.trim();
+const _g2Game = (row.querySelector('.pkg-g2bulk-game') ? row.querySelector('.pkg-g2bulk-game').value.trim() : '');
 return {
 amount: row.querySelector('.pkg-amount').value.trim(),
 cost: Number(row.querySelector('.pkg-cost').value) || 0,
 price: Number(row.querySelector('.pkg-price').value) || 0,
-g2bulk: rowProvider === 'g2bulk' ? row.querySelector('.pkg-g2bulk').value.trim() : '',
-jcplays: rowProvider === 'jcplays' ? row.querySelector('.pkg-jcplays').value.trim() : '',
+g2bulk: _g2Name,
+g2bulkGame: (_g2Name && _g2Game && _g2Game !== g2bulkCode) ? _g2Game : '',
+jcplays: row.querySelector('.pkg-jcplays').value.trim(),
 voucherId: currentFulfillProvider === 'g2bulk_voucher' ? row.querySelector('.pkg-voucher-id').value.trim() : '',
 image: row.querySelector('.pkg-img-preview').dataset.url || '',
 type: row.querySelector('.pkg-type').value || 'currency',
@@ -9977,6 +9988,7 @@ function onG2BulkGameChange() {
 const code = document.getElementById('edit-game-g2bulk-code').value;
 document.getElementById('g2bulk-import-btn').style.display = code ? 'block' : 'none';
 document.getElementById('g2bulk-debug-btn').style.display = code ? 'block' : 'none';
+const _xb = document.getElementById('g2bulk-extra-import-btn'); if (_xb) _xb.style.display = code ? 'block' : 'none';
 }
 const JCPLAYS_KNOWN_NAMES = [
 { code: 'mobilelegends', name: 'Mobile Legends: Bang Bang' },
@@ -10164,6 +10176,7 @@ document.getElementById('game-picker-grid').innerHTML = `<p class="game-picker-e
 }
 window.refreshGamePickerList = refreshGamePickerList;
 function closeGamePicker() {
+g2bulkExtraPickMode = false;
 document.getElementById('game-picker-modal-overlay').classList.remove('show');
 }
 window.closeGamePicker = closeGamePicker;
@@ -10174,9 +10187,15 @@ window.filterGamePicker = filterGamePicker;
 function renderGamePickerGrid(term) {
 const gridEl = document.getElementById('game-picker-grid');
 const q = (term || '').trim().toLowerCase();
-const filtered = q ? gamePickerItems.filter(g => g.name.toLowerCase().includes(q)) : gamePickerItems;
+let _base = gamePickerItems;
+if (g2bulkExtraPickMode) {
+const _linked = new Set([document.getElementById('edit-game-g2bulk-code').value]);
+document.querySelectorAll('#edit-packages-list .package-row').forEach(r => { if (r.querySelector('.pkg-g2bulk').value.trim()) _linked.add(pkgRowGameCode(r)); });
+_base = _base.filter(g => !_linked.has(g.code));
+}
+const filtered = q ? _base.filter(g => g.name.toLowerCase().includes(q)) : _base;
 const currentCode = document.getElementById(gamePickerFieldId(gamePickerKind())).value;
-let html = `<div class="game-picker-card unlink-card${currentCode === '' ? ' selected' : ''}" data-code="" data-name="">
+let html = g2bulkExtraPickMode ? '' : `<div class="game-picker-card unlink-card${currentCode === '' ? ' selected' : ''}" data-code="" data-name="">
                 <div class="game-picker-thumb"><svg class="ui-icon" style="width:20px;height:20px;"><use href="#icon-close"></use></svg></div>
                 <span>Not linked</span>
             </div>`;
@@ -10198,6 +10217,12 @@ if (!card) return;
 selectGamePickerItem(card.dataset.code || '', card.dataset.name || '');
 });
 function selectGamePickerItem(code, name) {
+if (g2bulkExtraPickMode) {
+g2bulkExtraPickMode = false;
+closeGamePicker();
+if (code) importG2BulkExtraGame(code, name);
+return;
+}
 const kind = gamePickerKind();
 const codeEl = document.getElementById(gamePickerFieldId(kind));
 codeEl.value = code;
@@ -10276,6 +10301,66 @@ btn.innerText = originalText;
 }
 }
 window.debugG2BulkServerCheck = debugG2BulkServerCheck;
+function pkgRowGameCode(row) {
+const g = row.querySelector('.pkg-g2bulk-game');
+return ((g && g.value.trim()) || document.getElementById('edit-game-g2bulk-code').value || '').trim();
+}
+let g2bulkExtraPickMode = false;
+function openG2BulkExtraPicker() {
+if (!document.getElementById('edit-game-g2bulk-code').value) { window.showToast('Link a G2Bulk game first', 'fail'); return; }
+g2bulkExtraPickMode = true;
+openGamePicker('g2bulk', 'direct');
+document.getElementById('game-picker-subtabs').style.display = 'none';
+document.getElementById('game-picker-title').innerText = 'Import from another server';
+}
+window.openG2BulkExtraPicker = openG2BulkExtraPicker;
+async function importG2BulkExtraGame(code, name) {
+const statusEl = document.getElementById('g2bulk-import-status');
+const btn = document.getElementById('g2bulk-extra-import-btn');
+const originalText = btn ? btn.innerText : '';
+if (btn) { btn.disabled = true; btn.innerText = 'Importing...'; }
+statusEl.style.color = 'var(--text-muted)';
+statusEl.innerText = '';
+try {
+const res = await fetch(`https://api.g2bulk.com/v1/games/${encodeURIComponent(code)}/catalogue`);
+const data = await res.json();
+if (!data.success) throw new Error(data.message || 'Import failed');
+const rate = G2BULK_SETTINGS.usdRate || 4500;
+const mainCode = document.getElementById('edit-game-g2bulk-code').value;
+const rowByName = new Map();
+Array.from(document.querySelectorAll('#edit-packages-list .package-row')).forEach(row => {
+const key = row.querySelector('.pkg-g2bulk').value.trim();
+if (key && pkgRowGameCode(row) === code) rowByName.set(key, row);
+});
+let updated = 0; const newItems = [];
+(data.catalogues || []).forEach(c => {
+const cost = Math.round(c.amount * rate);
+const ex = rowByName.get(c.name);
+if (ex) {
+const ci = ex.querySelector('.pkg-cost');
+ci.value = cost;
+updatePackageProfit(ci);
+updated++;
+} else {
+const price = autoPriceForCost(cost);
+newItems.push({ name: c.name, price, args: [c.name, cost, price, c.name, '', '', 'currency', null, true, '', '', '', 'g2bulk', '', code === mainCode ? '' : code] });
+}
+});
+const added = await addImportedRows(newItems, (name || code) + ' packages');
+sortPackageRows();
+statusEl.style.color = 'var(--accent)';
+statusEl.innerText = `${name || code}: Package အသစ် ${added} ခု ထည့်ပြီး${updated ? `, Cost ${updated} ခု update` : ''} ✓ — ဒီ package တွေက ${code} ကနေပဲ ဝယ်မှာဖြစ်ပြီး Player name check ကိုလည်း ရွေးတဲ့ package ရဲ့ game code နဲ့ စစ်ပါမယ်။`;
+window.showToast('Imported ✓', 'success');
+} catch (error) {
+console.error('Import extra G2Bulk game error:', error);
+statusEl.style.color = 'var(--danger-strong)';
+statusEl.innerText = 'Import failed: ' + error.message;
+window.showToast('Failed to import catalogue.', 'fail');
+} finally {
+if (btn) { btn.disabled = false; btn.innerText = originalText; }
+}
+}
+window.importG2BulkExtraGame = importG2BulkExtraGame;
 async function importG2BulkCatalogue() {
 const code = document.getElementById('edit-game-g2bulk-code').value;
 if (!code) return;
@@ -10294,7 +10379,7 @@ const catalogues = data.catalogues || [];
 const rowByG2BulkName = new Map();
 Array.from(document.querySelectorAll('#edit-packages-list .package-row')).forEach(row => {
 const key = row.querySelector('.pkg-g2bulk').value.trim();
-if (key) rowByG2BulkName.set(key, row);
+if (key && pkgRowGameCode(row) === code) rowByG2BulkName.set(key, row);
 });
 let updatedCount = 0, addedCount = 0; const newItems = [];
 catalogues.forEach(c => {
@@ -10309,6 +10394,28 @@ updatedCount++;
 newItems.push({ name: c.name, price: autoPriceForCost(cost), args: [c.name, cost, autoPriceForCost(cost), c.name, '', '', 'currency', null, true] });
 }
 });
+const _extraCodes = new Set();
+document.querySelectorAll('#edit-packages-list .package-row').forEach(r => {
+if (r.querySelector('.pkg-g2bulk').value.trim()) { const gc = pkgRowGameCode(r); if (gc && gc !== code) _extraCodes.add(gc); }
+});
+for (const xc of _extraCodes) {
+try {
+const xr = await fetch(`https://api.g2bulk.com/v1/games/${encodeURIComponent(xc)}/catalogue`);
+const xd = await xr.json();
+if (!xd.success) continue;
+const xmap = new Map();
+document.querySelectorAll('#edit-packages-list .package-row').forEach(r => {
+const k = r.querySelector('.pkg-g2bulk').value.trim();
+if (k && pkgRowGameCode(r) === xc) xmap.set(k, r);
+});
+(xd.catalogues || []).forEach(c => {
+const xcost = Math.round(c.amount * rate);
+const ex = xmap.get(c.name);
+if (ex) { const ci = ex.querySelector('.pkg-cost'); ci.value = xcost; updatePackageProfit(ci); updatedCount++; }
+else { const xp = autoPriceForCost(xcost); newItems.push({ name: c.name + ' · ' + xc, price: xp, args: [c.name, xcost, xp, c.name, '', '', 'currency', null, true, '', '', '', 'g2bulk', '', xc] }); }
+});
+} catch (e) { console.error('Extra server catalogue load failed:', xc, e); }
+}
 addedCount = await addImportedRows(newItems, 'packages');
 statusEl.style.color = 'var(--accent)';
 let statusMsg = updatedCount
@@ -10572,15 +10679,18 @@ if (!key || !liveById.has(key)) return;
 if (markRowChanged(row, liveById.get(key))) changed++;
 });
 } else {
-if (g2bulkCodeVal) {
-const res = await fetch(`https://api.g2bulk.com/v1/games/${encodeURIComponent(g2bulkCodeVal)}/catalogue`);
+const g2Codes = new Set();
+if (g2bulkCodeVal) g2Codes.add(g2bulkCodeVal);
+rows.forEach(row => { if (row.querySelector('.pkg-g2bulk').value.trim()) { const gc = pkgRowGameCode(row); if (gc) g2Codes.add(gc); } });
+for (const gcode of g2Codes) {
+const res = await fetch(`https://api.g2bulk.com/v1/games/${encodeURIComponent(gcode)}/catalogue`);
 const data = await res.json();
 if (!data.success) throw new Error(data.message || 'Check failed');
 const liveByName = new Map((data.catalogues || []).map(c => [c.name, Math.round(c.amount * rate)]));
 anyChecked = true;
 rows.forEach(row => {
 const key = row.querySelector('.pkg-g2bulk').value.trim();
-if (!key || !liveByName.has(key)) return;
+if (!key || pkgRowGameCode(row) !== gcode || !liveByName.has(key)) return;
 if (markRowChanged(row, liveByName.get(key))) changed++;
 });
 }
@@ -12682,6 +12792,40 @@ html body .od-card .od-grid > .od-cell:first-child{border-top:0 !important}
 html body .od-card .od-grid > .od-cell > .od-label{background:transparent !important;border:0 !important;font-size:12px !important;color:#64748B !important}
 html body .od-card .od-extra, html body .od-card .od-receipt{background:#fff !important;border:1px solid #E3EAF5 !important;border-radius:14px !important}
 body:has(.admin-card.oc-open .od-card) #achat-fab{display:none !important}
+</style>
+<style id="pca-perf4">
+html body *, html body *::before, html body *::after{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html body::after{display:none !important}
+html body .header, html body .top-nav{background:rgba(248,251,255,.97) !important;box-shadow:0 2px 8px -4px rgba(10,25,70,.25) !important}
+html body .modal-box, html body .dialog-box, html body .cal-modal-box, html body .od-card{background:#f4f9ff !important}
+html body .modal-overlay, html body .dialog-overlay{background:rgba(15,35,80,.32) !important}
+html body .header-flame, html body .clock-colon, html body .live-dot{animation:none !important}
+html body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]):not(.otp-box),
+html body select, html body textarea{font-size:13px !important;min-height:38px !important;padding:8px 10px !important}
+html body .otp-box{font-size:16px !important}
+</style>
+<style id="pca-pkg-card-fit">
+html body .pkg-card{gap:9px;padding:14px}
+html body .pkg-card .pkg-card-header{margin-bottom:0}
+html body .pkg-card input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]):not(.otp-box),
+html body .pkg-card select{height:36px;min-height:36px !important;padding:0 10px !important;font-size:12.5px !important;border-radius:14px !important;box-sizing:border-box;width:100%}
+html body .pkg-card select{padding-right:26px !important}
+html body .pkg-card label{font-size:10.5px;margin:0 !important;line-height:1.2;display:flex;align-items:center;justify-content:space-between;gap:4px;white-space:nowrap;color:var(--text-muted)}
+html body .pkg-card .pkg-top3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;align-items:start}
+html body .pkg-card .pkg-top3 label{height:18px;min-height:18px}
+html body .pkg-card .pkg-top3 input{padding:0 8px !important}
+html body .pkg-card .pkg-profit-badge{font-size:9.5px;padding:1px 6px;border-radius:8px;align-self:auto;line-height:1.5}
+html body .pkg-card .pkg-row-pair{gap:6px}
+html body .pkg-card .pkg-row-media{gap:10px;align-items:flex-start}
+html body .pkg-card .pkg-img-preview{width:60px;height:60px;border-radius:14px}
+html body .pkg-card .pkg-media-right{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+html body .pkg-card .pkg-src-line{display:flex;flex-direction:column;gap:2px}
+html body .pkg-card .pkg-src-tag{font-size:10px;color:var(--text-muted)}
+html body .pkg-card .pkg-src-line input:not([type=hidden]):not([type=file]):not([type=radio]):not([type=checkbox]):not(.otp-box){height:30px;min-height:30px !important;font-size:12px !important;background:var(--fill-soft) !important;color:var(--text-secondary) !important;border-color:transparent !important;box-shadow:none !important;cursor:default;-webkit-user-select:none;user-select:none}
+html body .pkg-card .pkg-cost-update-btn{width:100%;min-height:26px !important;height:auto;padding:3px 6px !important;font-size:10px !important;border-radius:10px !important}
+html body .pkg-card .pkg-card-save-btn{border-radius:14px !important;min-height:38px !important;padding:8px 24px !important}
+html body .pkg-card .pkg-img-remove{font-size:11.5px}
+.pkg-summary-src{padding:1px 6px;border-radius:8px;font-size:9px;font-weight:500;color:var(--text-secondary);background:var(--fill-soft);white-space:nowrap}
 </style>
 </body>
 </html>
