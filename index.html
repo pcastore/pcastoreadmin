@@ -1,6 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="pca-mo-coalesce">
+(function(){var N=window.MutationObserver;if(!N||N.__pca)return;
+function W(cb){var self=this,q=[],raf=0,heavy=false;
+function flush(){raf=0;var r=q;q=[];if(!r.length)return;try{cb.call(self,r,self)}catch(e){try{console.error(e)}catch(_){}}}
+var real=new N(function(recs){
+if(!heavy){cb.call(self,recs,self);return}
+for(var i=0;i<recs.length;i++)q.push(recs[i]);
+if(q.length>1500)q=q.slice(-1500);
+if(!raf)raf=requestAnimationFrame(flush);
+});
+this.observe=function(t,o){heavy=!!(o&&o.subtree&&(o.childList||o.characterData));return real.observe(t,o)};
+this.disconnect=function(){real.disconnect();q=[]};
+this.takeRecords=function(){var r=q.concat(real.takeRecords());q=[];return r};
+}
+W.__pca=1;window.MutationObserver=W;
+})();
+</script>
+
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://apis.google.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://*.pca-game-store.workers.dev; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' blob: https://*.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <script>
@@ -8041,7 +8059,7 @@ function listenNotifications() {
 if (notifListenerAttached) return;
 notifListenerAttached = true;
 const container = document.getElementById('notif-history-container');
-const q = query(collection(db, "notifications"), orderBy("timestamp", "desc"));
+const q = query(collection(db, "notifications"), orderBy("timestamp", "desc"), limit(50));
 onSnapshot(q, (snap) => {
 if (snap.empty) {
 container.innerHTML = '<p class="empty-msg">No notifications sent yet.</p>';
@@ -8496,6 +8514,7 @@ return displayName.toLowerCase().includes(searchTerm)
 });
 }
 if (ids.length === 0) {
+const __mb = document.getElementById('users-more-wrap'); if (__mb) __mb.style.display = 'none';
 container.innerHTML = searchTerm
 ? '<p class="empty-msg">No users match your search.</p>'
 : '<p class="empty-msg">No users yet. They\'ll appear here once someone opens the Store app.</p>';
@@ -8507,6 +8526,20 @@ const ta = USERS[a].lastSeen ? USERS[a].lastSeen.toMillis() : 0;
 const tb = USERS[b].lastSeen ? USERS[b].lastSeen.toMillis() : 0;
 return tb - ta;
 });
+if (window.__usersTerm !== searchTerm) { window.__usersTerm = searchTerm; window.__usersShown = 10; }
+const __total = ids.length;
+ids = ids.slice(0, window.__usersShown || 10);
+let __wrap = document.getElementById('users-more-wrap');
+if (!__wrap) {
+__wrap = document.createElement('div');
+__wrap.id = 'users-more-wrap';
+__wrap.innerHTML = '<div class="umw-count"></div><button type="button" class="umw-btn"><span class="umw-label">Show more</span><svg class="umw-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>';
+__wrap.querySelector('.umw-btn').onclick = function () { window.__usersShown = (window.__usersShown || 10) + 10; renderAdminUsersList(); };
+container.parentNode.insertBefore(__wrap, container.nextSibling);
+}
+__wrap.style.display = __total > ids.length ? '' : 'none';
+__wrap.querySelector('.umw-count').textContent = 'Showing ' + ids.length + ' of ' + __total;
+__wrap.querySelector('.umw-label').textContent = 'Show ' + Math.min(10, __total - ids.length) + ' more';
 const orderStatsByUser = new Map();
 for (const o of Object.values(ORDERS)) {
 if (!o.userId) continue;
@@ -12826,6 +12859,26 @@ html body .pkg-card .pkg-cost-update-btn{width:100%;min-height:26px !important;h
 html body .pkg-card .pkg-card-save-btn{border-radius:14px !important;min-height:38px !important;padding:8px 24px !important}
 html body .pkg-card .pkg-img-remove{font-size:11.5px}
 .pkg-summary-src{padding:1px 6px;border-radius:8px;font-size:9px;font-weight:500;color:var(--text-secondary);background:var(--fill-soft);white-space:nowrap}
+</style>
+<style id="pca-speedfix">
+html body *:not(#_a):not(#_b):not(#_c):not(#_d),
+html body *:not(#_a):not(#_b):not(#_c):not(#_d)::before,
+html body *:not(#_a):not(#_b):not(#_c):not(#_d)::after{-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html body::before, html body::after{display:none !important}
+html body .header:not(#_a):not(#_b), html body .top-nav:not(#_a):not(#_b){background-color:rgba(248,251,255,.97) !important}
+html body :is(.modal-box,.dialog-box,.cal-modal-box,.od-card):not(#_a):not(#_b){background-color:#f4f9ff !important}
+html body :is(.modal-overlay,.dialog-overlay):not(#_a):not(#_b){background:rgba(15,35,80,.34) !important}
+html body .header-flame{filter:none !important;animation:none !important}
+
+#users-more-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px 0 4px}
+#users-more-wrap .umw-count{font-size:11.5px;color:#64748b}
+#users-more-wrap .umw-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;max-width:320px;height:44px;border:0;border-radius:14px;background:#2563EB;color:#fff;font:500 13px/1 inherit;font-family:inherit;cursor:pointer}
+#users-more-wrap .umw-btn:active{background:#1D4ED8;transform:scale(.98)}
+html body :is(.game-list-tabs,.udp-tabs,.nt-tabs,.pkg-type-tabs):not(#_a):not(#_b){background:#EEF2F9 !important;border:0 !important;box-shadow:none !important;padding:3px !important;gap:3px !important}
+html body :is(.game-list-tab-btn,.udp-tab,.nt-tab,.pkg-type-tab):not(#_a):not(#_b){background:transparent !important;border:0 !important;box-shadow:none !important;min-height:38px !important;padding:6px 12px !important}
+html body :is(.game-list-tab-btn,.udp-tab,.nt-tab,.pkg-type-tab).active:not(#_a):not(#_b){background:#fff !important;color:#2563EB !important;box-shadow:0 1px 2px rgba(15,23,42,.12) !important}
+html body :is(.game-list-tab-btn,.udp-tab,.nt-tab,.pkg-type-tab).active .ui-icon:not(#_a){stroke:#2563EB !important}
+html body :is(.admin-card,.stat-card,.stat-chip,.user-grid-card,.udp-profile-card):not(#_a):not(#_b){background:#fff !important;border:1px solid #E3E8F2 !important;box-shadow:0 1px 2px rgba(15,23,42,.06) !important}
 </style>
 </body>
 </html>
