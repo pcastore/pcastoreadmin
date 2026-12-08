@@ -19,11 +19,11 @@ W.__pca=1;window.MutationObserver=W;
 })();
 </script>
 
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://apis.google.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://*.pca-game-store.workers.dev; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' blob: https://*.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://apis.google.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://api.pcasmanagecontrol.asia https://*.pca-game-store.workers.dev; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' blob: https://*.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <script>
 (function () {
-var W = 'https://telegram-order.pca-game-store.workers.dev';
+var W = 'https://api.pcasmanagecontrol.asia';
 var HOSTS = { 'api.g2bulk.com': 1, 'api.telegram.org': 1, 'api.ipify.org': 1 };
 var raw = window.fetch.bind(window);
 window.__pcaRawFetch = raw;
@@ -2417,7 +2417,7 @@ if (qp) return qp.split('/').filter((_, i) => i % 2 === 0).join('/');
 return '(group query)';
 } catch (e) { return '?'; }
 }
-const WORKER_BASE = 'https://telegram-order.pca-game-store.workers.dev';
+const WORKER_BASE = 'https://api.pcasmanagecontrol.asia';
 const WORKER_PLACEHOLDER = '__WORKER__';
 const WORKER_WEBHOOK_PLACEHOLDER = '__WORKER_WEBHOOK_SECRET__';
 function _wsName(ref) {
@@ -2785,7 +2785,7 @@ note: note || ''
 console.error('notifyOrderStatusChange error:', error);
 }
 }
-const ADMIN_SYNC_WORKER_URL = 'https://telegram-order.pca-game-store.workers.dev';
+const ADMIN_SYNC_WORKER_URL = 'https://api.pcasmanagecontrol.asia';
 async function lookupAdminEmailByUsername(username, password) {
 try {
 const res = await fetch(`${ADMIN_SYNC_WORKER_URL}/admin-login-lookup`, {
@@ -5486,7 +5486,7 @@ window.setTopupProcessing = setTopupProcessing;
 const PCA_FOUR_EYES_MMK = 1000000;
 async function pcaAdminWallet(body) {
 const tok = await window.__pcaAdminToken();
-const res = await window.__pcaRawFetch((typeof ADMIN_SYNC_WORKER_URL !== 'undefined' ? ADMIN_SYNC_WORKER_URL : 'https://telegram-order.pca-game-store.workers.dev') + '/admin-wallet', {
+const res = await window.__pcaRawFetch((typeof ADMIN_SYNC_WORKER_URL !== 'undefined' ? ADMIN_SYNC_WORKER_URL : 'https://api.pcasmanagecontrol.asia') + '/admin-wallet', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
 body: JSON.stringify(body)
@@ -5500,7 +5500,7 @@ async function pcaAdminMfa(body) {
 const u = auth.currentUser;
 if (!u) throw new Error('NOT_SIGNED_IN');
 const tok = await u.getIdToken();
-const res = await window.__pcaRawFetch((typeof ADMIN_SYNC_WORKER_URL !== 'undefined' ? ADMIN_SYNC_WORKER_URL : 'https://telegram-order.pca-game-store.workers.dev') + '/admin-mfa', {
+const res = await window.__pcaRawFetch((typeof ADMIN_SYNC_WORKER_URL !== 'undefined' ? ADMIN_SYNC_WORKER_URL : 'https://api.pcasmanagecontrol.asia') + '/admin-mfa', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
 body: JSON.stringify(body)
@@ -8071,12 +8071,12 @@ const dateStr = data.timestamp ? data.timestamp.toDate().toLocaleString() : 'Jus
 return `
                         <div class="admin-card">
                             <div class="ac-header">
-                                <span class="ac-id">${data.title}</span>
-                                ${data.targetUserId ? `<span class="badge badge-warning" style="margin-left:8px;">To: ${data.targetUserId}</span>` : `<span class="badge badge-success" style="margin-left:8px;">All Users</span>`}
+                                <span class="ac-id">${escapeHtml(data.title)}</span>
+                                ${data.targetUserId ? `<span class="badge badge-warning" style="margin-left:8px;">To: ${escapeHtml(data.targetUserId)}</span>` : `<span class="badge badge-success" style="margin-left:8px;">All Users</span>`}
                             </div>
                             <div class="ac-body">
-                                <p style="font-weight:500;">${data.intro || ''}</p>
-                                <p>${data.details || data.message || ''}</p>
+                                <p style="font-weight:500;">${escapeHtml(data.intro || '')}</p>
+                                <p>${escapeHtml(data.details || data.message || '')}</p>
                                 <p style="color:var(--text-secondary); font-size:11px;">Sent: ${dateStr}</p>
                             </div>
                             <div class="ac-footer">
@@ -8146,7 +8146,7 @@ const data = docSnap.data();
 return `
                         <div class="admin-card">
                             <div class="ac-body">
-                                <p>${data.text}</p>
+                                <p>${escapeHtml(data.text)}</p>
                             </div>
                             <div class="ac-footer">
                                 <button class="btn btn-danger" onclick="deleteAnnouncement('${docSnap.id}')">Delete</button>
@@ -8488,7 +8488,7 @@ return `
                     </div>
                     <div class="ugc-main">
                         <h5>${escapeHtml(displayName)} ${googleVerifiedBadgeHTML(u)}</h5>
-                        <div class="ugc-id">ID: ${u.guestId || id} <svg class="ui-icon copy-id-btn" style="width:12px;height:12px;cursor:pointer;" onclick="copyUserId(event, '${u.guestId || id}')"><use href="#icon-copy"></use></svg></div>
+                        <div class="ugc-id">ID: ${escapeHtml(u.guestId || id)} <svg class="ui-icon copy-id-btn" style="width:12px;height:12px;cursor:pointer;" data-uid="${escapeHtml(u.guestId || id)}" onclick="copyUserId(event, this.dataset.uid)"><use href="#icon-copy"></use></svg></div>
                     </div>
                     <span class="badge ${u.banned ? 'badge-danger' : 'badge-success'}">${statusBadgeHtml(u.banned ? 'badge-danger' : 'badge-success', u.banned ? 'Banned' : 'Active')}</span>
                 </div>
@@ -12652,7 +12652,7 @@ window.addEventListener('offline', () => started && beat(true));
 
 <script id="pca-reset-chime">
 (function () {
-var WORKER = 'https://telegram-order.pca-game-store.workers.dev';
+var WORKER = 'https://api.pcasmanagecontrol.asia';
 var RAW = function () { return (window.__pcaRawFetch || window.fetch).apply(window, arguments); };
 function toast(m, t) { try { window.showToast ? window.showToast(m, t || 'success') : alert(m); } catch (e) {} }
 var HOURS = [7, 16, 22], OFFSET_MS = 390 * 60000, skew = 0, actx = null, last = '';
