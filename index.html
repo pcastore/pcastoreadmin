@@ -4605,7 +4605,7 @@ return `
                                         <div class="od-label">Customer</div>
                                         <div class="od-value">${escapeHtml(data.userName || 'Guest')}${data.userPhone ? ` &middot; <a href="tel:${escapeHtml(data.userPhone)}">${escapeHtml(data.userPhone)}</a>` : ''}</div>
                                     </div>
-                                    ${data.inGameName && !(data.g2bulkVoucherProductId || data.jcplaysProductId || data.fazercardGiftCardId || (data.deliveredCodes && data.deliveredCodes.length)) ? `<div class="od-cell">
+                                    ${data.inGameName && !(data.g2bulkVoucherProductId || data.jcplaysProductId || (data.deliveredCodes && data.deliveredCodes.length)) ? `<div class="od-cell">
                                         <div class="od-label">In-Game Name</div>
                                         <div class="od-value">${escapeHtml(data.inGameName || 'N/A')}</div>
                                     </div>` : ''}
@@ -4613,11 +4613,11 @@ return `
                                         <div class="od-label">Package Type</div>
                                         <div class="od-value">${escapeHtml(data.packageTab || '-')}${Number(data.quantity) > 1 ? ` &middot; ×${Number(data.quantity)}` : ''}</div>
                                     </div>` : ''}
-                                    ${data.playerId && !(data.g2bulkVoucherProductId || data.jcplaysProductId || data.fazercardGiftCardId || (data.deliveredCodes && data.deliveredCodes.length)) ? `<div class="od-cell">
+                                    ${data.playerId && !(data.g2bulkVoucherProductId || data.jcplaysProductId || (data.deliveredCodes && data.deliveredCodes.length)) ? `<div class="od-cell">
                                         <div class="od-label">ID</div>
                                         <div class="od-value mono">${escapeHtml(data.playerId || 'N/A')}</div>
                                     </div>` : ''}
-                                    ${data.serverId && !(data.g2bulkVoucherProductId || data.jcplaysProductId || data.fazercardGiftCardId || (data.deliveredCodes && data.deliveredCodes.length)) ? `<div class="od-cell">
+                                    ${data.serverId && !(data.g2bulkVoucherProductId || data.jcplaysProductId || (data.deliveredCodes && data.deliveredCodes.length)) ? `<div class="od-cell">
                                         <div class="od-label">Server ID</div>
                                         <div class="od-value mono">${esc(data.serverId)}</div>
                                     </div>` : ''}
@@ -6701,7 +6701,7 @@ row.innerHTML = `
                                     <img class="pkg-summary-thumb-img" src="${escapeHtml(safeUrl(image) || pkgFallbackImage())}" loading="lazy" decoding="async" style="${(image || pkgFallbackImage()) ? '' : 'display:none;'}">
                                     <span class="pkg-summary-thumb-placeholder" style="${(image || pkgFallbackImage()) ? 'display:none;' : ''}">+</span>
                                 </div>
-                                <span class="pkg-summary-name">${amount || 'Unnamed package'}</span>${g2bulkGame ? `<span class="pkg-summary-src">${escapeHtml(g2bulkGame)}</span>` : ''}
+                                <span class="pkg-summary-name">${escapeHtml(amount || 'Unnamed package')}</span>${g2bulkGame ? `<span class="pkg-summary-src">${escapeHtml(g2bulkGame)}</span>` : ''}
                                 <span class="pkg-summary-badge-tag" style="${badge === 'top' || badge === 'hot' ? '' : 'display:none;'}padding:1px 6px;border-radius:8px;font-size:9px;font-weight:500;color:#fff;background:${badge === 'top' ? 'linear-gradient(135deg,#FFC93C,#FF9800)' : 'linear-gradient(135deg,#FF8A65,#FF3D57)'};">⭐${badge === 'top' ? 'TOP' : 'HOT'}</span>
                             </div>
                             <span class="pkg-summary-dot ${type === 'package' ? 'pkg-dot-package' : ''}" title="${type === 'package' ? 'Package (wide banner)' : 'Currency (grid card)'}"></span>
@@ -6727,16 +6727,16 @@ row.innerHTML = `
                             <div class="pkg-top3">
                                 <div class="pkg-price-field">
                                     <label>Name</label>
-                                    <input type="text" class="pkg-amount" value="${amount}">
+                                    <input type="text" class="pkg-amount" value="${escapeHtml(amount)}">
                                 </div>
                                 <div class="pkg-price-field">
                                     <label title="Cost (မသိမ်း — Store မှာ မပြပါ)">Cost</label>
-                                    <input type="number" class="pkg-cost" value="${cost}" oninput="updatePackageProfit(this)" inputmode="numeric">
+                                    <input type="number" class="pkg-cost" value="${escapeHtml(cost)}" oninput="updatePackageProfit(this)" inputmode="numeric">
                                     <button type="button" class="pkg-cost-update-btn" style="display:none;" onclick="applyCostUpdate(this)"></button>
                                 </div>
                                 <div class="pkg-price-field">
                                     <label title="Price (Store မှာ ပြမည်)">Price <span class="pkg-profit-badge" title="Profit margin = (Price − Cost) / Cost">--</span></label>
-                                    <input type="number" class="pkg-price" value="${price}" oninput="updatePackageProfit(this)" onblur="enforceMinPriceMargin(this)" inputmode="numeric">
+                                    <input type="number" class="pkg-price" value="${escapeHtml(price)}" oninput="updatePackageProfit(this)" onblur="enforceMinPriceMargin(this)" inputmode="numeric">
                                 </div>
                             </div>
                             <div class="pkg-row-pair">
@@ -6754,7 +6754,7 @@ row.innerHTML = `
                                 </div>
                             </div>
                             <div class="pkg-row-media">
-                                <div class="pkg-img-preview" data-url="${image}" onclick="this.nextElementSibling.click()">
+                                <div class="pkg-img-preview" data-url="${escapeHtml(image)}" onclick="this.nextElementSibling.click()">
                                     <img class="pkg-img-tag" src="${escapeHtml(safeUrl(image) || pkgFallbackImage())}" loading="lazy" decoding="async" style="${(image || pkgFallbackImage()) ? '' : 'display:none;'}">
                                     <span class="pkg-img-placeholder" style="${(image || pkgFallbackImage()) ? 'display:none;' : ''}">+ Image</span>
                                 </div>
@@ -6772,15 +6772,15 @@ row.innerHTML = `
                                     <input type="hidden" class="pkg-g2bulk-game" value="${escapeHtml(g2bulkGame)}">
                                     <div class="pkg-src-line" style="display:none;">
                                         <span class="pkg-src-tag">${g2bulkGame ? 'G2Bulk · ' + escapeHtml(g2bulkGame) : 'G2Bulk'}</span>
-                                        <input type="text" class="pkg-g2bulk" value="${g2bulkName}" readonly tabindex="-1">
+                                        <textarea class="pkg-g2bulk" rows="1" readonly tabindex="-1">${escapeHtml(g2bulkName)}</textarea>
                                     </div>
                                     <div class="pkg-src-line" style="display:none;">
                                         <span class="pkg-src-tag">JCPlays</span>
-                                        <input type="text" class="pkg-jcplays" value="${jcplaysProductId}" readonly tabindex="-1">
+                                        <textarea class="pkg-jcplays" rows="1" readonly tabindex="-1">${escapeHtml(jcplaysProductId)}</textarea>
                                     </div>
                                     <div class="pkg-src-line" style="display:none;">
                                         <span class="pkg-src-tag">Voucher</span>
-                                        <input type="text" class="pkg-voucher-id" value="${voucherProductId}" readonly tabindex="-1">
+                                        <textarea class="pkg-voucher-id" rows="1" readonly tabindex="-1">${escapeHtml(voucherProductId)}</textarea>
                                     </div>
                                     <div class="pkg-img-remove" onclick="removePackageImage(this)" style="${image ? '' : 'display:none;'}">Remove img</div>
                                 </div>
@@ -8689,7 +8689,7 @@ return `
                         <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">${dateStr}</p>
                         <div id="ud-oc-body-${orderId}" style="display:${isOpen ? 'block' : 'none'};padding-top:10px;margin-top:10px;border-top:1px solid var(--bg-subtle);">
                             <div class="od-grid">
-                                ${o.inGameName && !(o.g2bulkVoucherProductId || o.jcplaysProductId || o.fazercardGiftCardId || (o.deliveredCodes && o.deliveredCodes.length)) ? `<div class="od-cell">
+                                ${o.inGameName && !(o.g2bulkVoucherProductId || o.jcplaysProductId || (o.deliveredCodes && o.deliveredCodes.length)) ? `<div class="od-cell">
                                     <div class="od-label">In-Game Name</div>
                                     <div class="od-value">${escapeHtml(o.inGameName || 'N/A')}</div>
                                 </div>` : ''}
@@ -8697,11 +8697,11 @@ return `
                                     <div class="od-label">Package Type</div>
                                     <div class="od-value">${escapeHtml(o.packageTab || '-')}${Number(o.quantity) > 1 ? ` &middot; ×${Number(o.quantity)}` : ''}</div>
                                 </div>` : ''}
-                                ${o.playerId && !(o.g2bulkVoucherProductId || o.jcplaysProductId || o.fazercardGiftCardId || (o.deliveredCodes && o.deliveredCodes.length)) ? `<div class="od-cell">
+                                ${o.playerId && !(o.g2bulkVoucherProductId || o.jcplaysProductId || (o.deliveredCodes && o.deliveredCodes.length)) ? `<div class="od-cell">
                                     <div class="od-label">Player ID</div>
                                     <div class="od-value mono">${esc(o.playerId || 'N/A')}</div>
                                 </div>` : ''}
-                                ${o.serverId && !(o.g2bulkVoucherProductId || o.jcplaysProductId || o.fazercardGiftCardId || (o.deliveredCodes && o.deliveredCodes.length)) ? `<div class="od-cell">
+                                ${o.serverId && !(o.g2bulkVoucherProductId || o.jcplaysProductId || (o.deliveredCodes && o.deliveredCodes.length)) ? `<div class="od-cell">
                                     <div class="od-label">Server ID</div>
                                     <div class="od-value mono">${esc(o.serverId)}</div>
                                 </div>` : ''}
@@ -12880,5 +12880,30 @@ html body :is(.game-list-tab-btn,.udp-tab,.nt-tab,.pkg-type-tab).active:not(#_a)
 html body :is(.game-list-tab-btn,.udp-tab,.nt-tab,.pkg-type-tab).active .ui-icon:not(#_a){stroke:#2563EB !important}
 html body :is(.admin-card,.stat-card,.stat-chip,.user-grid-card,.udp-profile-card):not(#_a):not(#_b){background:#fff !important;border:1px solid #E3E8F2 !important;box-shadow:0 1px 2px rgba(15,23,42,.06) !important}
 </style>
+<style id="pca-fix-1208">
+/* 1) active tab label was white-on-white (pca-contrast ".active *" rule) */
+html body :is(.game-list-tab-btn,.udp-tab,.nt-tab,.pkg-type-tab).active:not(#_a):not(#_b),
+html body :is(.game-list-tab-btn,.udp-tab,.nt-tab,.pkg-type-tab).active:not(#_a):not(#_b) *{color:#2563EB !important}
+/* 2) package edit popup: solid card, nothing bleeds through, sits above chat button */
+html body .pkg-card-overlay{z-index:6000 !important;background:rgba(15,23,42,.55) !important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+html body .pkg-card{background:var(--pca-sheet,#FBFBFD) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;opacity:1 !important}
+/* 3) read-only source line (G2Bulk / JCPlays / Voucher): not tappable, long text wraps */
+html body .pkg-card .pkg-src-tag{white-space:normal;overflow-wrap:anywhere}
+html body .pkg-card .pkg-src-line textarea{display:block;width:100%;min-height:30px;height:auto;field-sizing:content;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:12px !important;line-height:1.45;padding:6px 10px !important;border-radius:10px !important;border:0 !important;outline:0 !important;background:var(--fill-soft) !important;color:var(--text-secondary) !important;box-shadow:none !important;pointer-events:none;-webkit-user-select:none;user-select:none;caret-color:transparent}
+/* 4) smaller toggle switches: 50x29 -> 40x24 */
+html body .toggle-switch{width:40px !important;height:24px !important}
+html body .toggle-switch .toggle-slider{width:40px !important;height:24px !important;min-width:40px !important;border-radius:8px !important}
+html body .toggle-switch .toggle-slider::before{top:4px !important;left:4px !important;width:16px !important;height:16px !important;border-radius:5px !important}
+html body .toggle-switch input:checked + .toggle-slider::before{transform:translateX(16px) !important}
+html body .toggle-switch .toggle-slider::after{top:7.5px !important;left:23.5px !important;width:9px !important;height:9px !important;border-width:1.5px !important}
+html body .toggle-switch input:checked + .toggle-slider::after{top:7px !important;left:11px !important;width:2px !important;height:10px !important;border-radius:2px !important}
+</style>
+<script>
+(function(){
+  if (window.CSS && CSS.supports && CSS.supports('field-sizing','content')) return;
+  function fit(){ document.querySelectorAll('.pkg-card .pkg-src-line textarea').forEach(function(t){ if(t.offsetParent===null) return; t.style.height='auto'; t.style.height=t.scrollHeight+'px'; }); }
+  document.addEventListener('click', function(){ setTimeout(fit,50); setTimeout(fit,300); }, true);
+})();
+</script>
 </body>
 </html>
