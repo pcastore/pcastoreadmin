@@ -744,6 +744,31 @@ i.src = u;
                 </div>
             </div>
 
+            <div class="admin-card" id="settings-card-storebg" style="margin-top:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="var b=document.getElementById('bg-body');b.style.display=b.style.display==='none'?'block':'none';">
+                    <span style="font-size:14px;font-weight:500;">Store Background</span>
+                    <svg class="ui-icon" style="width:18px;height:18px;color:var(--text-secondary);"><use href="#icon-chevron-down"></use></svg>
+                </div>
+                <div id="bg-body" style="display:none;margin-top:12px;">
+                    <label class="img-update-box" id="bg-img-update-box" for="edit-bg-file" style="width:120px;max-width:120px;aspect-ratio:9 / 16;margin:0;">
+                        <div class="img-update-icon"><svg class="ui-icon"><use href="#icon-camera"></use></svg></div>
+                        <span class="img-update-label">Image Update</span>
+                        <img id="edit-bg-preview" src="" alt="Preview" decoding="async" style="display:none;width:100%;height:100%;max-height:none;object-fit:cover;">
+                    </label>
+                    <input type="file" id="edit-bg-file" class="img-update-input" accept="image/*" onchange="previewBgImage(event)">
+                    <p style="font-size:11px;color:var(--text-secondary);margin:8px 0 0;">Portrait photo works best. It appears behind every Store page.</p>
+                    <div style="margin-top:12px;">
+                        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);"><span>White overlay (readability)</span><span id="bg-dim-val">0%</span></div>
+                        <input type="range" id="bg-dim" min="0" max="80" step="5" value="0" style="width:100%;" oninput="document.getElementById('bg-dim-val').innerText=this.value+'%'">
+                    </div>
+                    <p id="bg-upload-status" style="font-size:11px;color:var(--text-secondary);display:none;"></p>
+                    <div style="display:flex;gap:8px;align-items:center;margin-top:10px;">
+                        <button class="btn btn-primary" id="save-bg-btn" onclick="saveBgImage()">Save Background</button>
+                        <span id="bg-remove" style="font-size:12px;color:var(--danger);cursor:pointer;display:none;" onclick="removeBgImage()">Remove</span>
+                    </div>
+                </div>
+            </div>
+
             <div class="admin-card" id="settings-card-adminbroadcastsecret" style="margin-top:14px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="toggleAdminBroadcastSecretSettings()">
                     <span style="font-size:14px;font-weight:500;">Admin Broadcast Secret</span>
@@ -9352,6 +9377,7 @@ brandingListenerAttached = true;
 onSnapshot(doc(db, "settings", "branding"), (docSnap) => {
 const data = docSnap.exists() ? docSnap.data() : {};
 renderHeaderLogo(data);
+renderBgPreview(data);
 if (data.logoUrl) {
 const preview = document.getElementById('edit-logo-preview');
 preview.src = data.logoUrl;
@@ -9386,6 +9412,64 @@ btn.innerText = originalText;
 }
 }
 window.saveLogo = saveLogo;
+let editingBgImageFile = null;
+let currentBgUrl = '';
+function previewBgImage(e) {
+const file = e.target.files[0];
+if (!file) return;
+editingBgImageFile = file;
+const reader = new FileReader();
+reader.onload = (ev) => {
+const img = document.getElementById('edit-bg-preview');
+img.src = ev.target.result;
+img.style.display = 'block';
+document.getElementById('bg-img-update-box').classList.add('has-image');
+};
+reader.readAsDataURL(file);
+}
+window.previewBgImage = previewBgImage;
+function renderBgPreview(data) {
+currentBgUrl = (data && data.bgUrl) || '';
+const img = document.getElementById('edit-bg-preview');
+const box = document.getElementById('bg-img-update-box');
+const rm = document.getElementById('bg-remove');
+if (!img || !box || !rm) return;
+if (!editingBgImageFile) {
+if (currentBgUrl) { img.src = currentBgUrl; img.style.display = 'block'; box.classList.add('has-image'); }
+else { img.removeAttribute('src'); img.style.display = 'none'; box.classList.remove('has-image'); }
+}
+rm.style.display = currentBgUrl ? 'inline' : 'none';
+const dim = document.getElementById('bg-dim');
+if (dim && typeof data.bgDim === 'number') { dim.value = data.bgDim; document.getElementById('bg-dim-val').innerText = data.bgDim + '%'; }
+}
+async function saveBgImage() {
+if (!editingBgImageFile && !currentBgUrl) { window.showToast('Choose a background photo first.', 'fail'); return; }
+const btn = document.getElementById('save-bg-btn');
+const originalText = btn.innerText;
+btn.disabled = true;
+btn.innerText = 'Saving...';
+try {
+const payload = { bgDim: Number(document.getElementById('bg-dim').value) || 0 };
+if (editingBgImageFile) payload.bgUrl = await uploadImage(editingBgImageFile, 'bg-upload-status');
+await setDoc(doc(db, "settings", "branding"), payload, { merge: true });
+window.showToast('Store background updated!', 'success');
+editingBgImageFile = null;
+} catch (e) {
+console.error(e);
+window.showToast('Failed to save background.', 'fail');
+} finally { btn.disabled = false; btn.innerText = originalText; }
+}
+window.saveBgImage = saveBgImage;
+async function removeBgImage() {
+try {
+await setDoc(doc(db, "settings", "branding"), { bgUrl: '' }, { merge: true });
+editingBgImageFile = null;
+document.getElementById('edit-bg-file').value = '';
+window.showToast('Store background removed.', 'success');
+} catch (e) { console.error(e); window.showToast('Failed to remove background.', 'fail'); }
+}
+window.removeBgImage = removeBgImage;
+
 let g2bulkListenerAttached = false;
 let G2BULK_SETTINGS = { apiKey: '', usdRate: 4500, webhookUrl: '', webhookSecret: '', enabled: true, lowBalanceAlert: 0 };
 let g2bulkLoaded = false;
