@@ -1838,7 +1838,7 @@ i.src = u;
                 <label>Base URL</label>
                 <input type="text" id="jcplays-base-url">
 
-                <label>Proxy URL <span style="font-weight:400;color:var(--text-muted);">(your Cloudflare Worker's /jcplays-proxy route)</span></label>
+                <label>Proxy URL <span style="font-weight:400;color:var(--text-muted);">(fixed-IP server's https://.../jcplays-proxy)</span></label>
                 <input type="text" id="jcplays-proxy-url" autocomplete="off">
                 <p style="font-size:11.5px;color:var(--text-muted);margin-top:-6px;">Required — JCPlays doesn't send CORS headers, so requests can't go straight from this browser to jcplays.com. They're signed and forwarded through this Worker route instead.</p>
 
@@ -10983,6 +10983,7 @@ const liveById = new Map(((data.data && data.data.product) || []).map(r => [Stri
 anyChecked = true;
 rows.forEach(row => {
 const key = row.querySelector('.pkg-jcplays').value.trim();
+if (row.querySelector('.pkg-g2bulk').value.trim()) return;
 if (!key || !liveById.has(key)) return;
 if (markRowChanged(row, liveById.get(key))) changed++;
 });
@@ -11246,7 +11247,7 @@ if (!s.uid || !s.email || !s.mKey) {
 throw new Error('Add your JCPlays UID, Email and M_KEY first (Dashboard → JCPlays → Settings).');
 }
 if (!s.proxyUrl) {
-throw new Error('Add your JCPlays Proxy URL first (Dashboard → JCPlays → Settings) — your Cloudflare Worker\'s /jcplays-proxy route.');
+throw new Error('Add your JCPlays Proxy URL first (Dashboard → JCPlays → Settings) — your fixed-IP server\'s /jcplays-proxy URL.');
 }
 const _jcViaWorker = s.mKey === WORKER_PLACEHOLDER;
 const _jcHeaders = { 'Content-Type': 'application/json' };
@@ -11575,19 +11576,26 @@ rows.forEach(r => {
 const cost = Math.round(Number(r.price) * rate);
 const existingRow = rowByJcplaysId.get(String(r.id));
 if (existingRow) {
+if (existingRow.querySelector('.pkg-g2bulk').value.trim()) return;
 const costInput = existingRow.querySelector('.pkg-cost');
+if ((Number(costInput.value) || 0) === cost) return;
 costInput.value = cost;
+existingRow.querySelector('.pkg-price').value = autoPriceForCost(cost, editorMarginPct());
+const pending = existingRow.querySelector('.pkg-cost-update-btn');
+if (pending) { pending.style.display = 'none'; delete pending.dataset.newCost; }
 updatePackageProfit(costInput);
+syncPkgSummary(existingRow);
 updatedCount++;
 } else {
-newItems.push({ name: r.spu, price: autoPriceForCost(cost), args: [r.spu, cost, autoPriceForCost(cost), '', String(r.id), '', 'currency', null, true] });
+const price = autoPriceForCost(cost, editorMarginPct());
+newItems.push({ name: r.spu, price, args: [r.spu, cost, price, '', String(r.id), '', 'currency', null, true] });
 }
 });
 addedCount = await addImportedRows(newItems, 'packages');
 statusEl.style.color = 'var(--accent)';
 statusEl.innerText = updatedCount
-? `Cost ${updatedCount} ခု update လုပ်ပြီး, Package အသစ် ${addedCount} ခု ထည့်ပြီးပါပြီ ✓ — Price/Image/နေရာ မပြောင်းလဲပါ။`
-: `Imported ${addedCount} packages ✓ — Cost & Price (~3% margin) filled in automatically; adjust if needed before saving.`;
+? `Cost/Price ${updatedCount} ခု update လုပ်ပြီး, Package အသစ် ${addedCount} ခု ထည့်ပြီးပါပြီ ✓ — Save နှိပ်မှ သိမ်းပါမယ်။`
+: `Imported ${addedCount} packages ✓ — Cost & Price filled in automatically; adjust if needed before saving.`;
 sortPackageRows();
 window.showToast('JCPlays denominations imported ✓', 'success');
 } catch (error) {
@@ -11620,52 +11628,86 @@ if (btnElement) { btnElement.innerText = "Start Processing"; btnElement.disabled
 return 'error';
 }
 if (btnElement) { btnElement.innerText = "Getting code..."; btnElement.disabled = true; }
-let data;
+const reset = () => { if (btnElement) { btnElement.innerText = "Start Processing"; btnElement.disabled = false; } };
+const quantity = Math.max(1, Math.min(5, Number(order.quantity) || 1));
+const saved = Array.isArray(order.jcplaysUnits) ? order.jcplaysUnits : [];
+const units = [];
+for (let i = 1; i <= quantity; i++) {
+const u = { ...(saved.find(x => x && x.index === i) || { index: i, status: 'new', tries: 0 }) };
+if (!u.requestId) u.requestId = `${orderId}-u${i}` + (u.tries ? `-r${u.tries}` : '');
+units.push(u);
+}
 try {
-data = await jcplaysRequest('createorder', {
+await updateDoc(doc(db, "orders", orderId), { jcplaysUnits: units });
+} catch (error) {
+window.showToast('Could not save the order, nothing was bought: ' + error.message, 'fail');
+reset();
+return 'error';
+}
+let raw = '', why = '';
+for (const u of units) {
+if (u.status === 'done') continue;
+try {
+const data = await jcplaysRequest('createorder', {
 product: order.jcplaysProduct,
-productid: order.jcplaysProductId
+productid: order.jcplaysProductId,
+order_request_id: u.requestId,
+...(order.playerId ? { userid: order.playerId } : {}),
+...(order.serverId ? { zoneid: order.serverId } : {})
 });
+raw = JSON.stringify(data).slice(0, 2000);
+const status = Number(data.status) || 0;
+u.note = String(data.message || '').slice(0, 200);
+if (status === 200) {
+const list = Array.isArray(data.codes) ? data.codes : (data.data && Array.isArray(data.data.codes) ? data.data.codes : []);
+const one = data.info || (data.data && data.data.info) || data.code || data.pin || data.serial || '';
+u.codes = list.filter(Boolean).length ? list.filter(Boolean).map(String) : (one ? [String(one)] : []);
+u.orderId = data.order_id || '';
+u.status = 'done';
+} else {
+u.status = [400, 401, 403, 404, 502].includes(status) ? 'failed' : 'pending';
+}
 } catch (error) {
-console.error("JCPlays place order error:", error);
-window.showToast('JCPlays order failed: ' + error.message, 'fail');
-if (btnElement) { btnElement.innerText = "Start Processing"; btnElement.disabled = false; }
-return 'error';
+u.status = 'pending';
+u.note = String(error.message || error).slice(0, 200);
 }
-if (data.status !== 200) {
-window.showInfoDialog(
-'JCPlays Order Failed',
-`JCPlays rejected the order (status ${data.status}): ${data.message || 'unknown error'}. The order stays Pending — fix the issue (e.g. balance) and try again, or fulfill manually.`
-);
-if (btnElement) { btnElement.innerText = "Start Processing"; btnElement.disabled = false; }
-return 'error';
+if (u.status === 'failed') { why = u.note || 'refused'; break; }
 }
-const codesArray = Array.isArray(data.codes) ? data.codes.filter(Boolean)
-: (data.data && Array.isArray(data.data.codes) ? data.data.codes.filter(Boolean) : []);
-const redeemCode = codesArray[0] || data.info || (data.data && data.data.info)
-|| data.code || data.pin || data.serial || data.voucher_code || data.card_code
-|| (data.data && (data.data.code || data.data.pin || data.data.serial)) || '';
-const deliveredCodesList = codesArray.length ? codesArray : (redeemCode ? [redeemCode] : []);
+if (why) units.forEach(u => { if (u.status === 'new') u.status = 'failed'; });
+const done = units.filter(u => u.status === 'done');
+const codes = done.flatMap(u => u.codes || []);
+const nothingBought = !done.length && !units.some(u => u.status === 'pending');
+const patch = nothingBought
+? { jcplaysUnits: units.map(u => ({ index: u.index, status: 'new', tries: (Number(u.tries) || 0) + 1 })), jcplaysPending: false, statusNote: 'JCPlays refused: ' + why }
+: {
+jcplaysUnits: units,
+jcplaysOrderId: done.map(u => u.orderId).filter(Boolean).join(', '),
+jcplaysRedeemCode: codes.join(', '),
+jcplaysRedeemRaw: raw,
+deliveredCodes: codes,
+...(done.length === units.length
+? { status: 'Success', confirmedAt: serverTimestamp(), jcplaysPending: false, statusNote: '' }
+: { status: 'Processing', jcplaysPending: true, jcplaysPendingSince: serverTimestamp(), statusNote: `Waiting for JCPlays (${done.length}/${units.length} delivered).` })
+};
 try {
-await updateDoc(doc(db, "orders", orderId), {
-status: "Success",
-confirmedAt: serverTimestamp(),
-jcplaysOrderId: data.order_id || null,
-jcplaysRedeemCode: redeemCode || '',
-jcplaysRedeemRaw: JSON.stringify(data).slice(0, 2000),
-deliveredCodes: deliveredCodesList
-});
-window.showToast(redeemCode ? 'JCPlays code delivered ✓ — customer can see it now' : 'JCPlays confirmed, but no code field was recognized — check Raw Response on the order', redeemCode ? 'success' : 'fail');
-return 'success';
+await updateDoc(doc(db, "orders", orderId), patch);
 } catch (error) {
-console.error("JCPlays order succeeded but saving the result failed:", error);
-window.showInfoDialog(
-'Code Received, But Not Saved',
-`JCPlays confirmed this order${redeemCode ? ` (code: ${redeemCode})` : ''} and your balance was charged, but saving that to the order record failed: ${error.message}. Do NOT click Start Processing again for this order (it would charge a second time) — refresh the page and mark it Success manually instead${redeemCode ? ', and note the code above somewhere safe' : ''}.`
-);
-if (btnElement) btnElement.innerText = "Refresh Page";
+console.error("JCPlays order saved failed:", error);
+window.showInfoDialog('Not Saved', `${done.length} of ${units.length} unit(s) were bought${codes.length ? ' (codes: ' + codes.join(', ') + ')' : ''}, but saving failed: ${error.message}. Copy the codes first. Start Processing again is safe: it reuses the same request IDs.`);
+reset();
 return 'accepted_unsaved';
 }
+if (nothingBought) {
+window.showInfoDialog('JCPlays Order Failed', `JCPlays refused the order: ${why}. Nothing was bought and the order stays Pending.`);
+reset();
+return 'error';
+}
+if (done.length === units.length) {
+window.showToast(codes.length ? 'JCPlays code delivered ✓' : 'JCPlays confirmed ✓', 'success');
+return 'success';
+}
+window.showToast('Waiting for JCPlays - the Worker will finish this order', 'success');
+return 'processing';
 }
 function copyJCPlaysRedeemCode(orderId) {
 const order = ORDERS[orderId];
